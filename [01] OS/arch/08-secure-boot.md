@@ -76,7 +76,7 @@ Example for a btrfs root with the SAFE line:
 root=PARTUUID=<root-partuuid> rootflags=subvol=@ rw rootfstype=btrfs nowatchdog audit=0 zswap.enabled=0 iommu=pt usbcore.autosuspend=-1 quiet loglevel=3 rd.udev.log_level=3 systemd.show_status=auto lockdown=integrity
 ```
 
-ext4: `rw rootfstype=ext4` and no `rootflags`. Do not add `lockdown=integrity` if you use VirtualBox, `v4l2loopback` or any DKMS module: those are built on your machine, carry no signature, and lockdown will refuse to load them.
+ext4: `rw rootfstype=ext4` and no `rootflags`. With `lockdown=integrity`, every loaded module must have a signature trusted by the running kernel. CachyOS supplies a v4l2loopback module with its kernel; see the [Android USB webcam guide](./15-android-webcam.md) to check its signature and loading before configuring it. Separately built modules, including DKMS modules, need automatic signing and a key the kernel trusts. Signing the UKI with sbctl does not establish module-signing trust.
 
 ### B3. Build the new image and make it the default
 
@@ -264,7 +264,7 @@ A CMOS clear wipes the firmware's boot entries and resets Secure Boot to the fac
 
 - **Firmware says the image failed verification:** Secure Boot Disabled in the firmware → boot → `sudo sbctl verify` → sign what is unsigned → enable again.
 - **Black screen at power-on right after enrolment:** keys went in without `-m`. Clear CMOS (jumper or battery), then C8.
-- **A module refuses to load:** `journalctl -b -k | grep -i "module verification"`. Lockdown refusing an unsigned module. Remove the package or drop `lockdown=integrity` from B2.
+- **A module refuses to load:** inspect the actual load error and `journalctl -b -k | grep -iE 'lockdown|module verification|signature'`. Check that the module matches the running kernel and its signature is trusted. Keep lockdown enabled; use a trusted kernel-supplied module or configure automatic signing with a key the kernel trusts. For v4l2loopback, follow the [Android USB webcam checks](./15-android-webcam.md).
 - **Remove all of it:** `sudo sbctl reset`, then Secure Boot Disabled in the firmware. The UKI from part B keeps booting unsigned.
 
 ---

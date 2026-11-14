@@ -2,6 +2,8 @@
 
 Start after verifying the [step 13 baseline snapshot](./13-timeshift.md). Pick the applications you need; the lists below are choices, not a requirement to install every package. AUR commands use `paru` from step 5, and `game-performance` comes from step 6.
 
+For a phone camera in browsers, OBS or calls, see the optional [Android USB webcam guide](./15-android-webcam.md).
+
 ```bash
 # Steam / Proton
 sudo pacman -S --needed lib32-vulkan-radeon ttf-liberation steam

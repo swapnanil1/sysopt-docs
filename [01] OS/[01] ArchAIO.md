@@ -24,6 +24,7 @@ Run blocks labelled `bash` in Bash, even after choosing fish in step 5: enter `b
 | 12 | [HDD gaming tweaks](./arch/12-hdd-gaming.md) — optional, mechanical drives only |
 | 13 | [Reboot, checks and Timeshift baseline](./arch/13-timeshift.md) — capture the configured OS before installing applications |
 | 14 | [Applications & gaming](./arch/14-apps.md) — choose the applications you need |
+| 15 | [Android USB webcam](./arch/15-android-webcam.md) — optional rear-camera streaming with scrcpy; keeps Secure Boot and lockdown enabled |
 | Reference | [Notes & reference](./arch/99-notes.md) — explanations and maintenance checks |
 
 Flow: `1–6 → kernel setup at 7 or 8 → reboot & verify → 9–12 (skip optional steps as appropriate) → 13 reboot, checks & snapshot → 14 apps`.
