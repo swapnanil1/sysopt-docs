@@ -12,7 +12,7 @@ The two launchers are deliberately not the same. The card-level flags carry over
 
 What is different from Windows, in one paragraph: no SDK tarball is needed, and a smaller HIP dependency set avoids the full SDK metapackage; persistent ROCm compiler paths address possible HIP header-discovery failures; the distribution ships a ready `llama-cpp` package with the GPU backends as add-on packages (`ggml-vulkan`, `ggml-hip`), so step 1 needs no build at all; loading mode and host RAM usage need to be checked on the actual backend; and a source build can contain ROCm alone or optionally also Vulkan. Step 3 explains how to measure throughput and select the runtime device.
 
-Some ROCm configurations can stall during memory-mapped model uploads. If this occurs, test `--load-mode none` before deleting caches; recheck the flags supported by your runtime version. See [the two-model guide's readiness check](common/08-two-model-coding.md#4-first-make-sure-swift-is-reachable) before resetting caches or replacing a working launcher.
+Some ROCm configurations can stall during memory-mapped model uploads. If this occurs, test `--load-mode none` before deleting caches; recheck the flags supported by your runtime version. See [the two-model guide's readiness check](common/08-two-model-coding.md#2-start-swift-and-check-the-connection) before resetting caches or replacing a working launcher.
 
 ## Folder layout
 

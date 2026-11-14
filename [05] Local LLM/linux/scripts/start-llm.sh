@@ -10,15 +10,16 @@
 # The sampling line is the model card's setting; a client that sends its own values overrides it.
 set -euo pipefail
 
-# Serve the model on the LAN. Clients use the server's actual IPv4 address.
+# Listen on the LAN by default; --local restricts the listener to this PC.
 LISTEN_HOST=0.0.0.0
 case "$#:${1:-}" in
     0:) ;;
+    1:--local) LISTEN_HOST=127.0.0.1 ;;
     1:-h|1:--help)
-        echo "Usage: $0"
-        echo "Listens on all IPv4 interfaces, port 18080, no API key."
+        echo "Usage: $0 [--local]"
+        echo "Default: all IPv4 interfaces, port 18080, no API key."
         exit 0 ;;
-    *) echo "Usage: $0 (no arguments; LAN binding is configured in the script)" >&2; exit 2 ;;
+    *) echo "Usage: $0 [--local]" >&2; exit 2 ;;
 esac
 
 ROOT="$HOME/llm"
@@ -45,7 +46,11 @@ if ss -ltn "sport = :$PORT" | grep -q LISTEN; then
 fi
 
 mkdir -p "$ROOT/logs"
-echo "LAN access: http://<PC-LAN-IP>:$PORT (no API key; trusted networks only)"
+if [[ "$LISTEN_HOST" == 0.0.0.0 ]]; then
+    echo "LAN access: http://<PC-LAN-IP>:$PORT (no API key; trusted networks only)"
+else
+    echo "Local access: http://127.0.0.1:$PORT"
+fi
 # Qwen3.5/3.8 files carry 96 small BF16 tensors that go through rocBLAS. On the Windows SDK rocBLAS forwards
 # them to hipBLASLt, which crashes on gfx1201; 0 makes rocBLAS use its own kernels. Not confirmed needed on
 # Linux ROCm 7.2, harmless if not. Ignored by the Vulkan backend.
@@ -53,11 +58,13 @@ export ROCBLAS_USE_HIPBLASLT=0
 exec "$BIN/llama-server" \
   --host "$LISTEN_HOST" \
   -m "$MODEL" \
+  --load-mode none \
   --alias swift-qwen \
   --device "$DEVICE" \
   -ngl 99 -c 65536 -np 1 -n 16384 -b 2048 -ub 512 -t 6 -tb 12 \
   -fa on -ctk q8_0 -ctv q8_0 --jinja \
-  --no-reasoning-preserve --no-context-shift \
+  --no-reasoning-preserve --reasoning-effort medium --reasoning-budget 4096 \
+  --no-context-shift \
   --timeout 600 --threads-http 2 --port "$PORT" \
   --cache-ram 0 \
   --spec-type draft-mtp --spec-draft-n-max 3 \
