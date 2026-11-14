@@ -5,13 +5,14 @@
 :: One SSH session per action. The box prints the state it is in, then switches in the background,
 :: because stopping or starting the shaper on eth1 drops the session that carried the command.
 :: Without a key each action asks for the root password once; "key" installs one and ends that.
-:: Key: SQM_KEY=<file> picks a private key; otherwise .ssh\id_wr845n if it exists; otherwise ssh's
+:: Key: SQM_KEY=<file> picks a private key; otherwise .ssh\id_sqm if it exists; otherwise ssh's
 :: own rules (a Host block in .ssh\config, the agent). SQM_BOX overrides the address.
 setlocal
-if not defined SQM_BOX set "SQM_BOX=192.168.1.245"
+:: Documentation address only: set SQM_BOX to your router before use; adapt DEV below.
+if not defined SQM_BOX set "SQM_BOX=192.0.2.10"
 set "DEV=eth1"
 set "SSH=%SystemRoot%\System32\OpenSSH\ssh.exe -o HostKeyAlgorithms=+ssh-rsa -o ConnectTimeout=5"
-if not defined SQM_KEY if exist "%USERPROFILE%\.ssh\id_wr845n" set "SQM_KEY=%USERPROFILE%\.ssh\id_wr845n"
+if not defined SQM_KEY if exist "%USERPROFILE%\.ssh\id_sqm" set "SQM_KEY=%USERPROFILE%\.ssh\id_sqm"
 if defined SQM_KEY if exist "%SQM_KEY%" set "SSH=%SSH% -i "%SQM_KEY%" -o IdentitiesOnly=yes"
 
 if not "%~1"=="" (
@@ -59,8 +60,8 @@ exit /b
 exit /b
 
 :key
-if not defined SQM_KEY set "SQM_KEY=%USERPROFILE%\.ssh\id_wr845n"
-if not exist "%SQM_KEY%" ssh-keygen -t ed25519 -N "" -f "%SQM_KEY%" -C wr845n >nul
+if not defined SQM_KEY set "SQM_KEY=%USERPROFILE%\.ssh\id_sqm"
+if not exist "%SQM_KEY%" ssh-keygen -t ed25519 -N "" -f "%SQM_KEY%" -C sqm-router >nul
 if not exist "%SQM_KEY%.pub" ( echo no public key next to "%SQM_KEY%" & exit /b 1 )
 echo installing "%SQM_KEY%.pub", last password prompt:
 type "%SQM_KEY%.pub" | %SystemRoot%\System32\OpenSSH\ssh.exe -o HostKeyAlgorithms=+ssh-rsa root@%SQM_BOX% "mkdir -p /etc/dropbear; cat >> /etc/dropbear/authorized_keys; chmod 600 /etc/dropbear/authorized_keys; echo key installed"

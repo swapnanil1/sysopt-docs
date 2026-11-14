@@ -5,11 +5,12 @@
 # One SSH session per action. The box prints the state it is in, then switches in the background,
 # because stopping or starting the shaper on eth1 drops the session that carried the command.
 # Without a key each action asks for the root password once; "key" installs one and ends that.
-# Key: SQM_KEY=<file> picks a private key; otherwise ~/.ssh/id_wr845n if it exists; otherwise ssh's
+# Key: SQM_KEY=<file> picks a private key; otherwise ~/.ssh/id_sqm if it exists; otherwise ssh's
 # own rules (a Host block in ~/.ssh/config, the agent). SQM_BOX overrides the address.
-BOX="${SQM_BOX:-192.168.1.245}"
+# Documentation address only: set SQM_BOX to your router before use; adapt DEV below.
+BOX="${SQM_BOX:-192.0.2.10}"
 DEV=eth1
-KEY="${SQM_KEY:-$HOME/.ssh/id_wr845n}"
+KEY="${SQM_KEY:-$HOME/.ssh/id_sqm}"
 OPTS="-o HostKeyAlgorithms=+ssh-rsa -o ConnectTimeout=5"
 [ -f "$KEY" ] && OPTS="$OPTS -i $KEY -o IdentitiesOnly=yes"
 
@@ -25,7 +26,7 @@ run() {
 		off)    remote "if $is_on; then $go_off else echo 'already off'; fi" ;;
 		toggle) remote "if $is_on; then $go_off else $go_on fi" ;;
 		key)
-			[ -f "$KEY" ] || ssh-keygen -t ed25519 -N "" -f "$KEY" -C wr845n >/dev/null
+			[ -f "$KEY" ] || ssh-keygen -t ed25519 -N "" -f "$KEY" -C sqm-router >/dev/null
 			[ -f "$KEY.pub" ] || { echo "no public key next to $KEY" >&2; return 1; }
 			echo "installing $KEY.pub, last password prompt:"
 			ssh -o HostKeyAlgorithms=+ssh-rsa "root@$BOX" \

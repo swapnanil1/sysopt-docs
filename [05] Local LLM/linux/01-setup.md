@@ -6,7 +6,7 @@
 
 The shortest path from a working CachyOS desktop to a LAN-hosted model answering on `http://SERVER-IP:18080`. It uses the distribution's `llama-cpp` package plus the GPU backend packages that go with it (`ggml-vulkan`, and optionally `ggml-hip` for ROCm), so nothing is compiled and no ROCm SDK is installed. For the tested ROCm source build, go directly to [step 2](02-build-rocm.md); a packaged install is not a prerequisite. Both routes use the 65,536-context / 16,384-output Linux baseline.
 
-Recommended baseline for the supplied 27B examples: an RX 9070-class AMD GPU with at least 16 GB VRAM, a Ryzen 5 3600-class CPU or better, and at least 16 GB system RAM. These are guide assumptions, not hard minimums for llama.cpp; smaller models can run on less hardware. Check backend support and adjust the GPU target, context, and thread count for your system. This step assumes CachyOS / Arch with the [Arch guide](../../[01]%20OS/[01]%20ArchAIO.md) applied as needed; Sway is optional. The Arch guide's step 4 already installed `vulkan-radeon`, which is the only GPU dependency this step has.
+Recommended baseline for the supplied 27B examples: a supported AMD GPU with at least 16 GB VRAM, a CPU supported by the selected runtime, and at least 16 GB system RAM. These are guide assumptions, not hard minimums for llama.cpp; smaller models can run on less hardware. Check backend support and adjust the GPU target, context, and thread count for your system. This step assumes CachyOS / Arch with the [Arch guide](../../[01]%20OS/[01]%20ArchAIO.md) applied as needed; Sway is optional. The Arch guide's step 4 already installed `vulkan-radeon`, which is the only GPU dependency this step has.
 
 **Performance figures.** Step 3 records actual Linux ROCm results separately from earlier Vulkan observations. Run `bench.sh` on your hardware before relying on a context size or throughput figure.
 
@@ -51,12 +51,12 @@ llama-server --version
 llama-server --list-devices
 ```
 
-**Check:** `--list-devices` lists your GPU and its memory. Example output for an RX 9070 (device name and free memory will differ):
+**Check:** `--list-devices` lists your GPU and its memory. Example output for a supported AMD GPU (device name and memory values are placeholders):
 
 ```
 WARNING: radv is not a conformant Vulkan implementation, testing use only.
 Available devices:
-  Vulkan0: AMD Radeon RX 9070 (RADV GFX1201) (16304 MiB, 15698 MiB free)
+  Vulkan0: AMD GPU (RADV GFX_TARGET) (TOTAL MiB, FREE MiB free)
 ```
 
 The warning is Mesa's standard line for a GPU generation it has not yet put through the official conformance suite. It is the same driver that runs your games; ignore it.

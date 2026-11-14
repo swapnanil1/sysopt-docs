@@ -1,0 +1,80 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "default_agent": "orchestrator",
+  "providers": {
+    "swift-local": {
+      "name": "Local Swift endpoint",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:18080/v1",
+        "apiKey": "local-no-auth",
+        "timeout": 600000
+      },
+      "models": {
+        "swift-qwen": {
+          "modelID": "swift-qwen",
+          "name": "Local Swift Qwen 27B worker",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "xhigh"]
+            }
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content",
+            "maxTokensField": "max_tokens"
+          },
+          "limit": {
+            "context": 32768,
+            "input": 24576,
+            "output": 8192
+          },
+          "body": {
+            "reasoning_effort": "medium",
+            "reasoning_budget_tokens": 4096,
+            "chat_template_kwargs": {
+              "preserve_reasoning": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "agents": {
+    "orchestrator": {
+      "description": "Plan and review with the selected main model; delegate small implementation tasks to the local Swift worker.",
+      "mode": "primary",
+      "system": "You coordinate implementation in the current project. Read the applicable project instructions and inspect the actual files before planning. Use the swift-worker subagent for bounded implementation tasks, one local worker at a time. Each task prompt must be self-contained: state the exact intended behavior, relevant file paths, constraints, acceptance checks, and expected report. Prefer one or two closely related files per task. Use a new worker conversation for an independent task; resume an existing child only for a focused correction. Keep project-wide architecture decisions in the main session. Do not send the entire conversation or a large plan to the worker. After a worker finishes, inspect its actual diff and verification evidence before accepting it. Do not treat its report as proof that checks passed. If the worker loops or fails twice, stop repeating the request, narrow the task, and report the blocker. Never queue simultaneous requests to the single-slot local model. Do not start another worker until the active worker has finished and its result has been reviewed. Wait for child completion reports before claiming the delegated work is complete. Your selected main model can be changed independently of swift-worker's fixed local model.",
+      "permissions": [
+        {"action": "edit", "resource": "*", "effect": "deny"},
+        {"action": "shell", "resource": "*", "effect": "deny"},
+        {"action": "subagent", "resource": "*", "effect": "deny"},
+        {"action": "subagent", "resource": "swift-worker", "effect": "allow"}
+      ]
+    },
+    "swift-worker": {
+      "description": "Use for small code changes, focused fixes and their checks. Runs the local Swift model; one task at a time.",
+      "mode": "subagent",
+      "model": "swift-local/swift-qwen",
+      "steps": 10,
+      "system": "Complete only the bounded task assigned to you in the current project. Read applicable project instructions and the smallest relevant file sections. Preserve unrelated changes. Use tools to read, edit and verify; never print pretend tool calls. Do not expand the task, redesign the application or delegate. Make the smallest coherent change and run the checks authorized by the task and project. Do not install dependencies, run migrations, reset data, commit, push, deploy or publish unless explicitly authorized in the task. If a tool fails, inspect the error and adjust; after two unsuccessful attempts, stop and report a concrete blocker. Avoid restating the plan or repeating reasoning. Finish with changed paths, the behavior implemented, actual check results, and any uncertainty. Keep the final report concise. Do not claim a command succeeded without observing its result.",
+      "permissions": [
+        {"action": "subagent", "resource": "*", "effect": "deny"}
+      ]
+    }
+  },
+  "mcp": {
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp",
+        "oauth": false,
+        "codemode": false
+      }
+    }
+  }
+}

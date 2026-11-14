@@ -8,8 +8,8 @@ Recommended baseline and example build target (adapt to your hardware):
 
 | Part | Value |
 |---|---|
-| GPU | RX 9070-class AMD graphics or better with at least 16 GB VRAM; `gfx1201` is the RX 9070 example target |
-| CPU | Ryzen 5 3600-class or better; select compiler features for your CPU |
+| GPU | Supported AMD graphics with at least 16 GB VRAM; `gfx1201` is an example RDNA 4 target |
+| CPU | A supported x86-64 CPU; select compiler features for your CPU |
 | RAM | At least 16 GB |
 | OS | Windows 11 Pro, minimal build, Scoop for packages (winget works the same) |
 | Driver | AMD Software: Adrenalin Edition for ROCm 10.1 (26.10.41.05) |
@@ -51,7 +51,7 @@ ROCm for Windows ships from AMD's TheRock project as one tarball per GPU family.
 
 | Card | Target (CHANGE) | Tarball family |
 |---|---|---|
-| RX 9070 / 9070 XT | gfx1201 | gfx120X |
+| Example RDNA 4 target | gfx1201 | gfx120X |
 | RX 9060 XT | gfx1200 | gfx120X |
 | RX 7900 XTX / XT / GRE | gfx1100 | gfx110X |
 | RX 7800 XT / 7700 XT | gfx1101 | gfx110X |

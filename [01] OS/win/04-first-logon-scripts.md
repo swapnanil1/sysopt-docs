@@ -4,7 +4,7 @@
 
 This is part of step 2. You paste the three files from [scripts/](scripts/) into section 26 of the generator form and the generator copies them into your `autounattend.xml`. Setup runs them automatically at the first logon.
 
-The scripts assume a desktop with at least a Ryzen 5 3600 class CPU and 16 GB of RAM. Nothing in them breaks on faster hardware.
+The scripts assume a desktop with a supported x86-64 CPU and 16 GB of RAM. Nothing in them breaks on faster hardware.
 
 The standalone files are the same text as the copies inside [unattend/autounattend.example.xml](unattend/autounattend.example.xml). To change one, edit the standalone file and paste it into the form again.
 

@@ -81,7 +81,7 @@ Names change fast; the classes don't.
 | MoE with ≤ 4B active parameters and a file ≤ 10 GB | 3× decode at 14B-class quality | would take over day-to-day editing |
 | Coder-tuned 14B at Q4_K_M (Qwen-Coder, Devstral class) | tool-call training; Q4 removes most quantization damage | ~40 tok/s, better tool-call discipline |
 | Gemma 4 / Gemma 3 at 12B–27B | strong general assistant, image input | heavier KV cache than Qwen3.5 |
-| Draft models or MTP heads matching the main model | 1.5× decode on fresh text measured here, up to 3× reported | the current file's mtp twin is in the launchers; a separate draft only once VRAM allows it |
+| Draft models or MTP heads matching the main model | 1.5× decode on fresh text in the reference benchmark, up to 3× reported | the current file's mtp twin is in the launchers; a separate draft only once VRAM allows it |
 
 Avoid: files over 13 GB (nothing else fits beside them), IQ2 quants of 70B models (slow and worse than a good 14B), and GGUF conversions under two weeks old with open issues on the llama.cpp tracker.
 

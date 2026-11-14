@@ -1,8 +1,9 @@
 #!/bin/bash
 
+# Replace the example.com email addresses and adapt account names/paths before running.
 # 1. GitHub Account Details
-S1_EMAIL="135691331+swapnanil1@users.noreply.github.com"
-S2_EMAIL="263302256+swapnanil2@users.noreply.github.com"
+S1_EMAIL="account-one@example.com"
+S2_EMAIL="account-two@example.com"
 S1_NAME="swapnanil1"
 S2_NAME="swapnanil2"
 

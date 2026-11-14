@@ -6,7 +6,7 @@
 
 Laid out like the other guides: one file per step in [`windows/`](./windows/), scripts in [`windows/scripts/`](./windows/scripts/), and the OS-independent files in [`common/`](./common/). The CachyOS / Arch workflow is covered by the [Linux guide](./[02]%20Linux.md). Written against llama.cpp `b11514`, ROCm 10.1.0 (TheRock), AMD Adrenalin for ROCm 10.1, Windows 11 Pro 26H2, October 2026.
 
-Recommended baseline for the supplied 27B examples: an RX 9070-class AMD GPU with at least 16 GB VRAM, a Ryzen 5 3600-class CPU or better, and at least 16 GB system RAM. These are guide assumptions, not hard minimums for llama.cpp; smaller models can run on less hardware. Check backend support and adjust the GPU target, context, and thread count for your system. Use the [Windows setup guide](../[01]%20OS/[04]%20Windows.md) if needed. Benchmark figures describe the stated test configuration; remeasure on your hardware.
+Recommended baseline for the supplied 27B examples: a supported AMD GPU with at least 16 GB VRAM, a CPU supported by the selected runtime, and at least 16 GB system RAM. These are guide assumptions, not hard minimums for llama.cpp; smaller models can run on less hardware. Check backend support and adjust the GPU target, context, and thread count for your system. Use the [Windows setup guide](../[01]%20OS/[04]%20Windows.md) if needed. Benchmark figures describe the stated test configuration; remeasure on your hardware.
 
 What you get is a `llama-server.exe` compiled for exactly one GPU, a launch script that is tuned by measurement rather than folklore, a five-minute procedure for tuning any new model, and an honest comparison against hosted frontier models.
 

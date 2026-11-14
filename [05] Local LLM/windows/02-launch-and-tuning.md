@@ -4,11 +4,11 @@
 
 The launcher from [`scripts/start-llm.cmd`](./scripts/start-llm.cmd) explained flag by flag, split into flags that are properties of the machine and flags that must be re-derived per model, with the measurements behind each choice, a short procedure for new models, and how to start and stop the server day to day. [`scripts/start-server.ps1`](./scripts/start-server.ps1) is the same launch for a PowerShell window.
 
-Hardware facts that drive every decision below:
+Illustrative hardware assumptions for the reference measurements below; replace them with your own values. Treat these as example budgets and measure your own available memory:
 
 | Fact | Reference value | Consequence |
 |---|---|---|
-| VRAM | 16 304 MB | model + KV cache + ~1 GB compute buffers must stay under ~15 GB |
+| VRAM | About 16 GB | model + KV cache + ~1 GB compute buffers must stay under ~15 GB |
 | VRAM bandwidth | ~640 GB/s | decode is bandwidth bound: roughly 350 GB/s effective ÷ model size in GB |
 | Host RAM | 16 GB | one model at a time; never build while serving |
 | Driver model | WDDM | if VRAM overflows, Windows pages to system RAM over PCIe without an error, and speed drops 5 to 10× |
@@ -158,8 +158,8 @@ Speculative decoding lets a small helper guess the next tokens and the model con
 
 | The file has | Flag | Costs | What it speeds up |
 |---|---|---|---|
-| the model's own draft head (a block numbered one past the last layer, `-mtp` in the GSQ-RCO file names) | `--spec-type draft-mtp --spec-draft-n-max 2` | about 0.8 GB in use (measured); `-c 49152` on 16 GB | fresh text: 32 → 49 tok/s measured here, 40 at 28k depth |
-| no draft head | `--spec-type ngram-mod` | nothing | repeats and edits only: 32 → 176 tok/s measured here, fresh text unchanged |
+| the model's own draft head (a block numbered one past the last layer, `-mtp` in the GSQ-RCO file names) | `--spec-type draft-mtp --spec-draft-n-max 2` | about 0.8 GB in use (measured); `-c 49152` on 16 GB | fresh text: 32 → 49 tok/s in the reference benchmark, 40 at 28k depth |
+| no draft head | `--spec-type ngram-mod` | nothing | repeats and edits only: 32 → 176 tok/s in the reference benchmark, fresh text unchanged |
 
 Section 3.2 of [common/02](../common/02-model-choice-and-speculation.md) shows how to tell which kind of file you have. `draft-mtp` on a file without the head fails at startup; `ngram-mod` on a file with it works and wastes the head.
 
@@ -208,30 +208,30 @@ Then: start the server, check Task Manager (dedicated ≤ ~15.6 GB, shared ≤ ~
 Paste the block into a capable model, replace the last line, and it returns a launch command with the VRAM arithmetic shown. Edit the MACHINE lines for other hardware.
 
 ```
-You are configuring llama.cpp's llama-server on this exact machine. Produce a launch command and
+You are configuring llama.cpp's llama-server on the supplied hardware description. Produce a launch command and
 explain each per-model choice. Do not invent benchmark numbers; reason from sizes.
 
 MACHINE
-- GPU: AMD Radeon RX 9070, 16 304 MB VRAM, ~640 GB/s, RDNA 4 (gfx1201), ROCm 10.1 on Windows 11 (WDDM).
-- Host RAM: 16 GB. Memory-mapping weights is not allowed (use -lm none).
-- CPU: 6 cores. All layers must go on the GPU (-ngl 99).
+- GPU: <GPU model>, <dedicated VRAM>, <memory bandwidth>, <architecture/target>, <runtime/driver version>.
+- Host RAM: <installed capacity>. Choose the loading mode based on measured behavior; test -lm none if mmap stalls.
+- CPU: <physical cores and supported instruction set>. Choose the offload and thread counts for the available hardware.
 - llama.cpp: current master, ROCm backend. Flash attention works for all head sizes.
 - Usage: single user, coding agents over the OpenAI-compatible API, long multi-turn sessions.
 
-FIXED FLAGS FOR THIS MACHINE (always include verbatim)
+REFERENCE FLAGS (adapt to the supplied hardware and runtime)
 -ngl 99 -np 1 -n 16384 -b 1024 -ub 512 -t 6 -fa on -lm none --no-context-shift --cache-ram 0
 --timeout 600 --threads-http 2 --port 8080
 
-MEASURED FACTS TO RESPECT
-- -ub 512 beats -ub 1024 at deep context on this GPU; do not change it.
-- KV cache q8_0 costs no speed versus q4_0; prefer q8_0, use q4_0 only to make a context fit.
-- Total GPU allocation must stay under ~15 600 MiB: model file size + KV cache + ~1 000 MiB compute buffer,
-  plus ~800 MiB when the file has a multi-token-prediction head and it is used.
-- Decode speed is bandwidth bound: roughly 350 GB/s effective ÷ model file size in GB.
+MEASURE OR SUPPLY BEFORE TUNING
+- Compare -ub 512 and -ub 1024 at the intended context depth; keep the faster stable result.
+- Compare q8_0 and q4_0 KV cache on the selected backend; choose precision and context together.
+- Set an allocation ceiling below the available dedicated VRAM. Include weights, KV cache, compute buffers
+  and any multi-token-prediction head; measure actual peak allocation.
+- Estimate decode from measured effective memory bandwidth and model size; label estimates as estimates.
 - Below ~3.4 bits per weight quality drops sharply; prefer a smaller model at Q4_K_M over a larger one at IQ2.
 
 DECIDE PER MODEL
-1. Which GGUF quant to download so the file is <= ~12 GB (name the exact quant). If the maker offers the
+1. Which GGUF quant to download so the weights fit the supplied VRAM budget (name the exact quant). If the maker offers the
    same quant with the model's multi-token-prediction head, take that one and say so.
 2. -c: compute KV bytes per token for this architecture (layers × kv_heads × head_dim × 2 × bytes;
    count only full-attention layers for hybrid or sliding-window models) and choose the largest -c in

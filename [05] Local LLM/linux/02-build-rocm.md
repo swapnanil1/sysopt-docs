@@ -17,7 +17,7 @@ Pacman resolves the required ROCm compiler, device libraries, and runtime depend
 /opt/rocm/bin/rocm_agent_enumerator
 ```
 
-Match the enumerated GPU target to the build configuration; for example, `gfx1201` corresponds to an RX 9070-class target. Prefer a ROCm release with native support instead of adding an `HSA_OVERRIDE_GFX_VERSION` workaround. Do not persist global ROCm environment overrides.
+Match the enumerated GPU target to the build configuration; for example, `gfx1201` corresponds to an illustrative RDNA 4 target. Prefer a ROCm release with native support instead of adding an `HSA_OVERRIDE_GFX_VERSION` workaround. Do not persist global ROCm environment overrides.
 
 Only if you also want a Vulkan backend:
 

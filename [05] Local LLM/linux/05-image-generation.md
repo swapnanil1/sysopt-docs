@@ -2,7 +2,7 @@
 
 ## What this step is
 
-The image counterpart of steps 1 to 3: one C++ binary with a Vulkan backend, three model files, one wrapper script, and a menu that starts either the text server or an image. No ROCm, no Python, nothing under pacman's control. Written against stable-diffusion.cpp commit `b13a482` (October 18 2026) and Qwen-Image 2.1, targeting an RX 9070-class GPU with at least 16 GB VRAM.
+The image counterpart of steps 1 to 3: one C++ binary with a Vulkan backend, three model files, one wrapper script, and a menu that starts either the text server or an image. No ROCm, no Python, nothing under pacman's control. Written against stable-diffusion.cpp commit `b13a482` (October 18 2026) and Qwen-Image 2.1, targeting a supported AMD GPU with at least 16 GB VRAM.
 
 **Measured and unmeasured.** The build and file list describe an example Vulkan setup. Measure the memory budget on your GPU. The time per image is not measured yet; the line that says so is marked.
 

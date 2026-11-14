@@ -1,6 +1,6 @@
 #Requires -RunAsAdministrator
 # Post-install performance settings for Windows 11 25H2/26H2 (Pro).
-# Assumes a desktop with at least a Ryzen 5 3600 class CPU and 16 GB RAM. Fine on anything faster.
+# Assumes a desktop with a supported x86-64 CPU and 16 GB RAM. Fine on anything faster.
 # Only documented policies, services, tasks and commands - no system file changes,
 # no Defender/mitigation/driver removal. Sources: Microsoft VDI + IoT Enterprise
 # service guidance, cross-checked against the AtlasOS playbook.

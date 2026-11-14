@@ -38,7 +38,7 @@ cat /sys/kernel/sched_ext/root/ops          # → bpfland_…  (run it a few sec
 
 No per-mode flags are needed — the loader has built-in ones for bpfland. From now on the Performance/Balanced switch above also flips the scheduler between "gaming" and "auto" — Bazzite wires that up itself. To try a scheduler without touching the file: `scxctl switch -s bpfland -m gaming` (no sudo).
 
-> **Do not use `scx_lavd` on this kernel.** Tested 2026-09-22 (scx 1.1.3, kernel 7.2.4-ogc, Ryzen 5 3600): with a game loading plus a browser, LAVD left tasks unscheduled for 30–45 s at a time — KWin's compositor, `wineserver`, the game's own threads. It looks like the whole machine crashing. The kernel watchdog ejects it, the loader starts it again, and it stalls again. LAVD also logged ~100 "deprecated interface" kernel warnings; bpfland logged none and ran the same load without a stall.
+> **Do not use `scx_lavd` on this kernel.** Tested 2026-09-22 (scx 1.1.3, kernel 7.2.4-ogc, CPU model omitted): with a game loading plus a browser, LAVD left tasks unscheduled for 30–45 s at a time — KWin's compositor, `wineserver`, the game's own threads. It looks like the whole machine crashing. The kernel watchdog ejects it, the loader starts it again, and it stalls again. LAVD also logged ~100 "deprecated interface" kernel warnings; bpfland logged none and ran the same load without a stall.
 
 Check for stalls after a gaming session — this must print nothing:
 

@@ -1,6 +1,6 @@
 # Windows 11: minimal ISO, your own answer file, hands-off install
 
-Laid out like the [Arch](./[01]%20ArchAIO.md) and [Bazzite](./[03]%20Bazzite.md) guides: one file per step in [`win/`](./win/), background in [`win/99-notes.md`](./win/99-notes.md). Written against Windows 11 Pro 26H2 (build 26300.9539, September 2026). The tweak scripts assume a desktop with at least a Ryzen 5 3600 class CPU and 16 GB of RAM. Anything faster is fine.
+Laid out like the [Arch](./[01]%20ArchAIO.md) and [Bazzite](./[03]%20Bazzite.md) guides: one file per step in [`win/`](./win/), background in [`win/99-notes.md`](./win/99-notes.md). Written against Windows 11 Pro 26H2 (build 26300.9539, September 2026). The tweak scripts assume a desktop with a supported x86-64 CPU and 16 GB of RAM. Anything faster is fine.
 
 What you get is Windows 11 Pro without Edge, the Store or the inbox apps, with the latest cumulative update already in, two partitions, a local account, and the performance, privacy and interface settings applied on first logon. The apps are left out of the image instead of being removed afterwards and nothing in the OS is patched, so Defender and Windows Update keep working.
 
