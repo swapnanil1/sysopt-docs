@@ -5,8 +5,8 @@
 #   bench.sh ~/llm/models/model.gguf ROCm0                          pp2048 / tg128, 3 repeats
 #   bench.sh ~/llm/models/model.gguf Vulkan0 512,2048 0,16384 512,1024   tuning run (03-launch-and-tuning.md section 3)
 set -euo pipefail
-if [[ -x "$HOME/llm/src/build/bin/llama-bench" ]]; then
-    DEFAULT_BIN="$HOME/llm/src/build/bin"
+if [[ -x "$HOME/llm/src/build-rocm/bin/llama-bench" ]]; then
+    DEFAULT_BIN="$HOME/llm/src/build-rocm/bin"
 else
     DEFAULT_BIN=/usr/bin
 fi

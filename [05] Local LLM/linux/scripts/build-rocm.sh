@@ -6,7 +6,7 @@
 set -euo pipefail
 
 SRC="$HOME/llm/src"
-OUT="$SRC/build"
+OUT=${OUT:-$SRC/build-rocm}            # set a new directory after a major toolchain upgrade
 GPU=${GPU:-gfx1201}
 VULKAN=${VULKAN:-OFF}
 JOBS=${JOBS:-2}                     # conservative for 16 GB RAM; reduce to 1 on OOM

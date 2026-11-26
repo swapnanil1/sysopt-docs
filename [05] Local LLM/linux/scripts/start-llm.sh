@@ -23,12 +23,7 @@ case "$#:${1:-}" in
 esac
 
 ROOT="$HOME/llm"
-if [[ -x "$ROOT/src/build/bin/llama-server" ]]; then
-    DEFAULT_BIN="$ROOT/src/build/bin"
-else
-    DEFAULT_BIN=/usr/bin
-fi
-BIN=${BIN:-$DEFAULT_BIN}                        # BIN=/usr/bin ./start-llm.sh forces the package
+BIN=${BIN:-"$ROOT/src/build-rocm/bin"}    # BIN=/usr/bin ./start-llm.sh forces the package
 MODEL="$ROOT/models/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_S-mtp.gguf"
 DEVICE=ROCm0                                   # ROCm0 or Vulkan0; see: "$BIN/llama-server" --list-devices
 PORT=18080

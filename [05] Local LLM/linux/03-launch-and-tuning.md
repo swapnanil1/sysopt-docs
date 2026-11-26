@@ -14,12 +14,12 @@ cp "$LLM_DOCS/linux/scripts/bench.sh" "$HOME/llm/scripts/"
 chmod +x "$HOME/llm/start-llm.sh" "$HOME/llm/close-llm.sh" "$HOME/llm/scripts/bench.sh"
 ```
 
-These commands install the repository defaults. If you already customized installed scripts, review their differences before replacing them. Adjust `LLM_DOCS` if the repository is elsewhere. The launcher prefers a source-built executable at `~/llm/src/build/bin/llama-server`, otherwise the package in `/usr/bin`. It prints the selected path and checks that the model exists before starting. `BIN=/usr/bin ~/llm/start-llm.sh` selects the package explicitly.
+These commands install the repository defaults. If you already customized installed scripts, review their differences before replacing them. Adjust `LLM_DOCS` if the repository is elsewhere. The launcher defaults to the source-built executable at `~/llm/src/build-rocm/bin/llama-server`, with no automatic package fallback. It prints the selected path and checks that the model exists before starting. `BIN=/usr/bin ~/llm/start-llm.sh` selects the package explicitly.
 
 The effective command for the source build is:
 
 ```bash
-ROCBLAS_USE_HIPBLASLT=0 "$HOME/llm/src/build/bin/llama-server" \
+ROCBLAS_USE_HIPBLASLT=0 "$HOME/llm/src/build-rocm/bin/llama-server" \
   --host 0.0.0.0 --port 18080 \
   -m "$HOME/llm/models/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_S-mtp.gguf" \
   --alias swift-qwen --device ROCm0 \

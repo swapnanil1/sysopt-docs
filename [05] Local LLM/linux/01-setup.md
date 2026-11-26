@@ -23,10 +23,10 @@ Same shape as the Windows guide, under the home directory:
   models/             the .gguf files
   logs/               server.log
   scripts/            bench.sh, build-rocm.sh, llm.service
-  src/                only if you build from source (step 2); the build lands in src/build/
+  src/                only if you build from source (step 2); the build lands in src/build-rocm/
 ```
 
-No `bin/` and no `rocm/`: the package puts `llama-server` in `/usr/bin` and the ROCm runtime libraries, if the ROCm backend is used, in `/opt/rocm` via package dependencies. A source build puts its binaries in `src/build/bin/`; the updated launcher prefers a source build when present, with a `BIN` override to select explicitly.
+No `bin/` and no `rocm/`: the package puts `llama-server` in `/usr/bin` and the ROCm runtime libraries, if the ROCm backend is used, in `/opt/rocm` via package dependencies. The supplied launcher defaults to `src/build-rocm/bin/`; use `BIN=/usr/bin` to select the packaged server explicitly.
 
 ```bash
 mkdir -p ~/llm/{models,logs,scripts}
@@ -140,7 +140,7 @@ cp "$LLM_DOCS/linux/scripts/bench.sh" "$LLM_DOCS/linux/scripts/build-rocm.sh" "$
 chmod +x "$HOME/llm/start-llm.sh" "$HOME/llm/close-llm.sh" "$HOME/llm/scripts/bench.sh" "$HOME/llm/scripts/build-rocm.sh"
 ```
 
-Adjust `LLM_DOCS` to your clone path. Review installed custom scripts before replacing them. Check `MODEL=` and `DEVICE=` in `~/llm/start-llm.sh`; select `Vulkan0` if only the Vulkan backend is installed. The launcher prefers a source binary when present and otherwise uses `/usr/bin`, prints its choice, and always enables LAN access. Step 3 explains every flag in it, the Sway keybinding, and the optional systemd user unit.
+Adjust `LLM_DOCS` to your clone path. Review installed custom scripts before replacing them. Check `MODEL=` and `DEVICE=` in `~/llm/start-llm.sh`; select `Vulkan0` if only the Vulkan backend is installed. The launcher defaults to `~/llm/src/build-rocm/bin`, prints its choice, and enables LAN access by default (`--local` restricts it to this PC). For this package-install route, start with `BIN=/usr/bin ~/llm/start-llm.sh`; there is no automatic fallback. Step 3 explains every flag in it, the Sway keybinding, and the optional systemd user unit.
 
 **Check:** `~/llm/start-llm.sh` in a terminal ends with `listening on`, `~/llm/close-llm.sh` in another stops it and prints `port 18080 is free`.
 

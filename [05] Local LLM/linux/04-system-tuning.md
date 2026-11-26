@@ -65,8 +65,8 @@ With every layer on the GPU the CPU does tokenization, sampling, the HTTP server
 
 ## 5. Things that do not help, verified or by design
 
-- `HSA_OVERRIDE_GFX_VERSION`: not needed on ROCm 7.2 for gfx1201; a wrong value selects wrong kernels.
-- `ROCBLAS_USE_HIPBLASLT`, `GGML_CUDA_FORCE_MMQ`, rocWMMA flags: no effect on RDNA 4, the MMQ and WMMA paths are already the chosen ones (Windows build file, 7.3).
+- `HSA_OVERRIDE_GFX_VERSION`: use native gfx1201 support on a supported ROCm release; a wrong override selects wrong kernels.
+- Kernel-selection overrides are version- and workload-dependent. The launcher retains `ROCBLAS_USE_HIPBLASLT=0` as a workaround, but its necessity on Linux was not isolated. Do not claim it has no effect or guarantees better speed. Use the current checkout's HIP defaults and benchmark any overrides separately.
 - More `-t`, more HTTP threads, more slots (`-np`): no gain, and `-np 2` does not fit in VRAM at 65k.
 - A swapfile beside zram: nothing in this workload swaps; the earlier Windows pagefile growth was a WDDM artefact.
 - Realtime priority or `nice -n -10` for the server: the GPU does not care; the desktop would.

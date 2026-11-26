@@ -31,7 +31,7 @@ text_running() { ss -ltn "sport = :$PORT" 2>/dev/null | grep -q LISTEN; }
 TEXT_MODEL=$(var_from "$TEXT_SH" MODEL)
 TEXT_DEVICE=$(var_from "$TEXT_SH" DEVICE)
 TEXT_CTX=$(flag_from "$TEXT_SH" -c)
-TEXT_BIN="$ROOT/src/build/bin"
+TEXT_BIN="$ROOT/src/build-rocm/bin"
 [[ -x "$TEXT_BIN/llama-server" ]] || TEXT_BIN=/usr/bin
 
 show_text() {
