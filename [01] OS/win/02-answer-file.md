@@ -2,7 +2,7 @@
 
 ## What this step is
 
-Step 1 gave you a lean Windows 11 Pro ISO. This step builds the answer file that installs it with **zero clicks**, wipes and partitions the disk the way we want (EFI + Windows only, no MSR, no recovery partition), skips every OOBE screen, removes the leftovers, and applies our performance, privacy and interface settings on first logon. [Step 5](05-flash-usb.md) then puts everything on a USB stick.
+Step 1 gave you a lean Windows 11 Pro ISO. This step builds the answer file. After you choose and confirm the disk in WinPE, Setup creates the EFI and Windows partitions, deploys Windows, skips OOBE screens, and applies the performance, privacy and interface settings on first logon. [Step 5](05-flash-usb.md) puts the ISO and answer file on a USB stick.
 
 The answer file is made with the free unattend generator at <https://schneegans.de/windows/unattend-generator/>. This guide walks the form **top to bottom in the same order as the website**, so keep the site open in one window and this file in the other. For every option it says what we set and why. "Why" is always one of: saves CPU or RAM, makes install or boot faster, or removes a Windows 11 annoyance. Where a choice costs security, it says so.
 
@@ -21,15 +21,15 @@ The generator copies all four into the XML. Setup runs them from the XML, it nev
 
 **Building your own:** go through sections 1 to 29 below and set each field. Anything personal to you is marked **CHANGE**.
 
-**Shortcut:** the generator has **Import .xml file** at the very top. Import [unattend/autounattend.example.xml](unattend/autounattend.example.xml) and the form fills itself in with this guide's choices. The personal values in it are placeholders (user `User`, computer `MY-PC`, time zone `UTC`, region United States, and a disk rule that matches no disk), so you still have to set every **CHANGE** value. Read the rest anyway so you know what the file does to your machine.
+Use **Import .xml file** at the top of the generator to load this guide's settings. The example uses `User`, `MY-PC`, `UTC` and United States. Set every applicable **CHANGE** value and download your own answer file. [Example answer file](unattend/autounattend.example.xml)
 
-Don't put the example on a USB stick as it is. Its disk rule matches nothing, so the install would just stop.
+Treat the example as a working installer. It can erase the disk you confirm at boot.
 
 ---
 
 ## How the install actually works (read once)
 
-1. **Windows PE stage.** The USB boots a tiny Windows. Instead of the normal blue Setup wizard, our `pe.cmd` runs: it finds the one disk that matches our size rule, wipes it, creates two partitions, applies the image with DISM, writes the boot loader, and reboots. About 3 to 5 minutes on an SSD.
+1. **Windows PE stage.** The USB boots WinPE and starts the disk chooser. Select the target disk, choose how much space to give Windows, and enter `WIPE` followed by the disk number. The script formats that disk, applies the image with DISM, writes the boot files and reboots.
 2. **Specialize pass.** First boot from the disk, before any user exists. The generator's scripts run here: remove leftover packages and features, set the taskbar and Start layout, theme, default-user registry tweaks.
 3. **OOBE.** All the "Let's connect you to a network / sign in with Microsoft / choose privacy settings" screens are skipped because the answers are in the file.
 4. **First logon.** Windows signs in to your account automatically once. Our three PowerShell scripts run in visible windows (perf, privacy, interface), Explorer restarts, and you are on the desktop. Total from USB boot to desktop is typically 8 to 12 minutes.
@@ -64,7 +64,7 @@ Do not click *Configure for minimal output* or *Just create one local user accou
 
 ## 3. Windows PE stage
 
-This section decides which disk gets wiped, and it is where you paste `pe.cmd`. It has its own page: **[03-disk-script.md](03-disk-script.md)**. Do that now, then come back to section 4.
+Paste `pe.cmd` here if you are building the form from scratch. The imported example already contains it. You select the target disk at boot. [Step 3](03-disk-script.md)
 
 ---
 
@@ -190,7 +190,7 @@ Each row: what it does to CPU, RAM, boot time, or your patience.
 | Disable Windows Update | OFF | We want security updates. Section 26's perf script instead stops Windows Update from rebooting while you are logged on and from replacing your GPU driver, which are the two actual annoyances. |
 | Disable User Account Control (UAC) | OFF | UAC is the line between "an app I ran" and "an app that owns the machine". Keep it. |
 | Disable Smart App Control | **ON** | A fresh install runs SAC in evaluation mode and Windows decides later. It doesn't reliably turn itself off: it can go to enforcing about a week after install and then blocks unsigned DLLs ("Part of this app has been blocked", for example PostgreSQL's `libxml2.dll` from scoop). Most scoop and GitHub dev tools are unsigned. **Security trade, and it can't be undone:** once off, only a reinstall turns SAC back on. Leave OFF if you only run signed mainstream software. |
-| Disable SmartScreen in Windows and Edge | **ON** | SmartScreen sends a hash of every new executable to Microsoft before letting it run and adds a delay plus a "Windows protected your PC" dialog for anything unsigned, which covers most indie tools and games. **This is a security trade:** our PE script also disables Defender, so this setup has neither Defender scanning nor this reputation check. Users are expected to install and use a third-party antivirus; none is bundled. Turn OFF if you install a lot of software from random sites. |
+| Disable SmartScreen in Windows and Edge | **ON** | Turns off SmartScreen's reputation checks for apps and downloads. Microsoft Defender Antivirus remains installed. |
 | Disable Fast Startup | **ON** | Fast Startup is a partial hibernation: shutdown writes the kernel to disk and boot reloads it. It causes stale driver state, breaks "turn it off and on again", and locks the NTFS volume so Linux dual-boot cannot write it. A cold boot from an SSD is under 15 seconds anyway. |
 | Disable System Protection / System Restore | **ON** | Restore points are shadow copies that grow with every update and add write I/O. They rarely fix anything a reinstall would not. Our reinstall is 10 minutes from USB. Saves several GB. |
 | Enable long paths | **ON** | Lets PowerShell, 7-Zip, git and others handle paths longer than 260 characters without errors. No cost. |
@@ -387,7 +387,7 @@ This is where you paste the three first-logon scripts. It has its own page: **[0
 
 **Submit form → Download .xml file.** Save it as `autounattend.xml` next to your ISO. (The site's "wrapped in .iso" option is for VMs; we do not need it.)
 
-**Before you flash, open the file in an editor and search for these to confirm your edits took:** your user name, your computer name, your time zone, the two `expected =` lines (your size range, not `0`), and `GeoID`.
+Before you flash, open the file in an editor and confirm your user name, computer name, time zone and device region. Search for `C: size [Enter=use remaining space` to confirm that the embedded chooser is current.
 
 ---
 

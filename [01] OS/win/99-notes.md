@@ -15,7 +15,7 @@ The generator link is the long comment on line 3 of the XML. It opens the genera
 
 So editing a script in `scripts/` changes nothing by itself. Paste it into the generator again and download a new XML (step 6, "Changing something later").
 
-`unattend/sync-example.ps1` does that job for the repo's example file. It writes the three `.ps1` files into `autounattend.example.xml` (the `<File>` copies and the link) and checks the result. It can only compare `pe.cmd`, because the `RunSynchronous` chain is built by the generator.
+`unattend/sync-example.ps1` syncs the three FirstLogon scripts into the repo example. For `pe.cmd` it checks the readable copy, the generator link and the ordered `RunSynchronous` commands that Setup executes. Regenerate the XML after changing `pe.cmd`.
 
 ```powershell
 .\sync-example.ps1          # update and verify
@@ -29,10 +29,9 @@ So editing a script in `scripts/` changes nothing by itself. Paste it into the g
 | User account | `User` | step 2, section 9 |
 | Computer name | `MY-PC` | step 2, section 7 |
 | Time zone | `UTC` | step 2, section 8 |
-| Device region | United States, GeoID 244 | step 3, section 3.3 |
-| Target disk size | `expected = 0` twice, which no disk matches | step 3, section 3.3 |
+| Device region | United States, GeoID 244 | [step 3](03-disk-script.md#custom-images-and-region) |
 
-Left as it is, the example can't wipe a disk. The disk script stops with `No disk satisfied the given criteria` before `diskpart` runs.
+The disk number and Windows partition size are selected at boot. The example can wipe a disk after the `WIPE` confirmation.
 
 ## Things worth knowing
 
@@ -97,7 +96,7 @@ Defender definitions stall while this lasts, because Defender asks Windows Updat
 | Multiplane overlay off | That's a fix for flicker on some GPUs, not a default. |
 | Removing the CoreAI package | Needs an undocumented registry trick and comes back with updates. |
 
-Defender binaries remain installed, but the PE script disables its services/drivers before first boot. The privacy script follows up at first logon with protection policies, service/task startup settings, tray autorun removal and verification logging. Users are expected to install and use a third-party antivirus; none is installed automatically. Windows Update remains enabled. Verify the Defender state after major updates; compatibility and persistence are not guaranteed. The Defender definition-update notes below apply only if Defender is enabled.
+Microsoft Defender and Windows Update remain installed. The first-logon privacy script requests changes to Defender cloud reporting and sample submission and logs the resulting preferences.
 
 ## Firewall notes
 

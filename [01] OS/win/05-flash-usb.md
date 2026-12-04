@@ -2,7 +2,7 @@
 
 ## What this step is
 
-Put the ISO from step 1 and your `autounattend.xml` from step 2 on a USB stick that installs Windows without any clicks.
+Put the ISO from step 1 and your `autounattend.xml` from step 2 on a USB stick. The installer asks you to select and confirm a disk at boot.
 
 You need a USB stick of **8 GB or more**. Everything on it will be erased.
 
@@ -38,7 +38,7 @@ Ventoy turns the stick into a boot menu that boots any ISO you copy onto it, and
        └── ventoy.json
    ```
 
-5. **Why Ventoy:** the same stick can carry a Linux ISO, a rescue ISO and a second Windows build; you rebuild nothing when the ISO changes (copy the new file, edit one line in the JSON); and the answer file is injected into the ISO's boot image at boot, which is what the `reg.exe query HKLM\System\Setup /v UnattendFile` line in `pe.cmd` reads.
+5. When booting the Windows ISO, choose the `autounattend.xml` template. Ventoy makes that answer file available to Setup in WinPE. If you rename or replace the ISO, update its path in `ventoy.json`.
 
 **Secure Boot first-time enrolment.** The first time you boot the stick with Secure Boot enabled you get a blue "Verification failed" screen. This is expected. Choose **OK → Enroll key from disk → VTOYEFI → ENROLL_THIS_KEY_IN_MOKMANAGER.cer → Continue → Yes → Reboot**. It never asks again on that PC.
 

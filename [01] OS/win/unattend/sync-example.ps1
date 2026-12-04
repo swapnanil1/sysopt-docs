@@ -3,8 +3,8 @@
 # example matches the standalone files: the <File> blocks Setup runs at first logon, and the
 # generator link in the comment at the top of the XML.
 #
-# pe.cmd is only compared. The generator stores it as a chain of RunSynchronous commands,
-# so if it differs you have to paste it into the generator and download the XML again.
+# pe.cmd is only compared, including the RunSynchronous commands Setup executes.
+# If it differs, paste it into the generator and download the XML again.
 #
 #   .\sync-example.ps1          update the example, then verify
 #   .\sync-example.ps1 -Check   verify only, exit code 1 if anything differs
@@ -103,9 +103,42 @@ $pe = Read-Crlf (Join-Path $PSScriptRoot 'pe.cmd')
 $copy = [regex]::Match($xml, '(?s)<PEScriptCopy>\r?\n(.*?)\r?\n\t\t</PEScriptCopy>')
 $peCopyOk = $copy.Success -and (($copy.Groups[1].Value -replace "`r?`n", "`r`n") -ceq (ConvertTo-XmlText $pe.TrimEnd("`r", "`n")))
 $peLinkOk = $current.ContainsKey('PEScript') -and ($current['PEScript'] -ceq (ConvertTo-FormValue $pe))
+$doc = New-Object System.Xml.XmlDocument
+$doc.LoadXml($xml)
+$namespaces = New-Object System.Xml.XmlNamespaceManager($doc.NameTable)
+$namespaces.AddNamespace('u', $doc.DocumentElement.NamespaceURI)
+$commandXPath = '/u:unattend/u:settings[@pass="windowsPE"]/u:component[@name="Microsoft-Windows-Setup"]/u:RunSynchronous/u:RunSynchronousCommand'
+$commands = $doc.SelectNodes($commandXPath, $namespaces)
+$chunks = New-Object System.Collections.Generic.List[string]
+$peRunOk = $commands.Count -ge 2
+for ($i = 0; $i -lt $commands.Count; $i++) {
+    $order = $commands[$i].SelectSingleNode('u:Order', $namespaces)
+    $path = $commands[$i].SelectSingleNode('u:Path', $namespaces)
+    if ($null -eq $order -or $order.InnerText -cne [string]($i + 1) -or $null -eq $path -or $path.InnerText.Length -gt 255) {
+        $peRunOk = $false
+        break
+    }
+    if ($i -eq $commands.Count - 1) {
+        $peRunOk = $peRunOk -and ($path.InnerText -ceq 'cmd.exe /c "X:\pe.cmd"')
+    } else {
+        $chunk = [regex]::Match($path.InnerText, '^cmd\.exe /c >>X:\\pe\.cmd \((.+)\)$')
+        if (-not $chunk.Success) {
+            $peRunOk = $false
+            break
+        }
+        $chunks.Add($chunk.Groups[1].Value)
+    }
+}
+# The generator trims each line, drops blank lines and caret-escapes CMD syntax.
+$expectedEchoes = foreach ($line in $pe -split "`r`n") {
+    $line = $line.Trim()
+    if ($line.Length -gt 0) { 'echo:' + ($line -creplace '[&|<>^"%)]', '^$0') }
+}
+$peRunOk = $peRunOk -and (($chunks -join '&') -ceq ($expectedEchoes -join '&'))
 "{0,-18} readable copy   {1}" -f 'pe.cmd', $(if ($peCopyOk) { 'identical' } else { 'DIFFERS' })
 "{0,-18} generator link  {1}" -f 'pe.cmd', $(if ($peLinkOk) { 'identical' } else { 'DIFFERS' })
-$peProblem = -not ($peCopyOk -and $peLinkOk)
+"{0,-18} WinPE commands  {1}" -f 'pe.cmd', $(if ($peRunOk) { 'identical' } else { 'DIFFERS' })
+$peProblem = -not ($peCopyOk -and $peLinkOk -and $peRunOk)
 if ($peProblem) {
     'pe.cmd cannot be re-embedded by this script. Paste it into the generator (section 3) and download the XML again.'
 }
@@ -115,8 +148,6 @@ if ($differences -gt 0 -and -not $Check) {
     [System.IO.File]::WriteAllText($xmlPath, $xml, $utf8)
     'autounattend.example.xml written.'
 }
-$doc = New-Object System.Xml.XmlDocument
-$doc.LoadXml([System.IO.File]::ReadAllText($xmlPath, [System.Text.Encoding]::UTF8))
 'XML is well-formed.'
 
 if ($peProblem -or ($Check -and $differences -gt 0)) { exit 1 }

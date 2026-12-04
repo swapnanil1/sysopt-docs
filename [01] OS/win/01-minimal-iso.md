@@ -2,9 +2,9 @@
 
 ## What this step is
 
-Download Windows 11 straight from Microsoft's update servers and turn it into an ISO that contains only the Pro edition, the latest cumulative update, and none of the Store apps you never asked for. [Step 2](02-answer-file.md) builds the `autounattend.xml` answer file that installs that ISO with zero clicks.
+Download Windows 11 straight from Microsoft's update servers and turn it into an ISO that contains only the Pro edition, the latest cumulative update, and none of the Store apps you never asked for. The answer file automates installation after you confirm the target disk. [Step 2](02-answer-file.md)
 
-The ISO retains Microsoft's system files, Defender binaries and Windows Update components. The later custom PE script disables Defender services/drivers before first boot. Users are expected to install and use a third-party antivirus after installation; this setup does not install one automatically. Compatibility with all future updates is not guaranteed.
+The ISO retains Microsoft Defender, Windows Security and Windows Update. The first-logon privacy script requests changes to Defender's cloud reporting and sample submission preferences.
 
 ---
 
@@ -113,7 +113,7 @@ The key idea: with UUP dump the unwanted apps are **never put into the image**. 
    - **AddUpdates + Cleanup + ResetBase** is what makes first boot fast. The cumulative update is already applied, and the superseded files it replaced are gone, so `C:\Windows\WinSxS` starts several GB smaller and Windows Update has nothing big to do on day one.
    - **SkipEdge=1** removes Edge entirely. Edge normally installs two background services and a startup-boost task that keep a browser process resident even when you never open it. Install Firefox, Brave or Chrome yourself afterwards. If you want Edge, set this to 0.
    - **wim2esd=0** trades about 1 GB of ISO size for install speed. ESD uses a heavier compression that DISM has to undo file by file while applying the image.
-   - **SkipWinRE=1** skips work we throw away: step 3 installs without a recovery partition. Reinstalling from the USB takes 10 minutes unattended, which is faster and more reliable than "Reset this PC". The perf script in step 4 turns the old F8 boot menu back on, so Safe Mode is still reachable.
+   - **SkipWinRE=1** skips updating the recovery image. Step 3 creates no recovery partition. Keep the installer USB for repairs. The perf script in step 4 enables the legacy F8 menu for Safe Mode.
 
 3. Open `CustomAppsList.txt`, or replace it with this repo's version, [iso/CustomAppsList.txt](iso/CustomAppsList.txt). Every line starting with `#` is an app that will **not** be in the image. Only uncommented lines are installed. Our list keeps exactly one:
 
