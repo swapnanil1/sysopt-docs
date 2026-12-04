@@ -4,7 +4,7 @@ This is the beginner walkthrough for Linux, with OpenCode and Swift on the same 
 
 **Already installed this setup? Start at [Daily use](#1-daily-use-if-setup-is-already-installed).** You do not need to reinstall it each time.
 
-**Setting it up for the first time? Start at [Install or update](#3-install-or-update-the-setup-once).** You will need a working Swift server first; use the [Linux server guide](../%5B02%5D%20Linux.md) if you do not have one.
+**Setting it up for the first time? Start at [Install or update](#3-install-or-update-the-setup-once).** You will need a working Swift server first; use the [Linux server guide](../linux/README.md) if you do not have one.
 
 [Local LLM index](../README.md) | [Settings and troubleshooting](09-two-model-reference.md) | [Files in this folder](two-model/README.md)
 

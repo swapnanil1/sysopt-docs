@@ -1,5 +1,7 @@
 # Reality check: what would still help, and what to watch
 
+[Dense model guide](README.md)
+
 ## What this file is
 
 Shared by the Windows and Linux guides; the numbers were measured on Windows and the ROCm backend on Linux runs the same kernels. The measured speed of the benchmark configuration set against hosted models, an honest placement of what a 27B local model can and cannot do for coding work, the remaining levers in order of impact, and the model classes and tools worth watching. Numbers for the example configuration are measured (October 2026). Numbers for hosted services are rough public ranges that change monthly; read them as orders of magnitude.
@@ -20,6 +22,8 @@ Shared by the Windows and Linux guides; the numbers were measured on Windows and
 | Cost per token | electricity | ~300 W under load |
 | Data leaving the machine | none | |
 
+The Windows runs used llama.cpp `b11514`, ROCm 10.1, GPU-resident weights, flash attention, and `--load-mode none`. With micro-batches of 512 vs 1024, prefill was 1,072 vs 1,057 tokens/s at depth zero and 905 vs 266 tokens/s at depth 16K. Decode at 16K was 29.9 vs 26.0 tokens/s. The tested q4_0 and q8_0 KV caches were within 0.2 tokens/s at both depths. See [model choice and speculation](02-model-choice-and-speculation.md#6-the-three-options-historical-windows-comparison) for the MTP and memory measurements.
+
 ---
 
 ## 2. Against hosted frontier models
@@ -33,7 +37,7 @@ Shared by the Windows and Linux guides; the numbers were measured on Windows and
 | Time to first token | ~0.1 s + prefill | 0.5–2 s + queue | ~0.2 s |
 | Context | 49k | 200k–1M | 32k–128k |
 
-On decode the machine is within 1 to 2× of a frontier API. On prefill it is 3 to 10× slower, and that is the part that hurts in agent loops because every turn resends the whole conversation. Prompt-cache reuse (Windows step 2 section 7, Linux step 3) is the fix, and it matters more than any kernel work.
+On decode the machine is within 1 to 2× of a frontier API. On prefill it is 3 to 10× slower, which matters when agent turns resend the conversation. See the [Linux prompt-cache observations](../linux/03-launch-and-tuning.md).
 
 ### Quality
 
@@ -59,7 +63,7 @@ A heavy agent day on a hosted API commonly costs tens of dollars. The same day l
 
 Cheapest and largest first:
 
-1. **`--cache-reuse 256`, once it is possible.** Per-turn prefill of a 40k conversation would go from ~40 s to ~1 s. It needs the server's prompt cache, and on this model the prompt cache's state save crashes the server, so the cache is off (Windows step 2 section 7, Linux step 3). Worth re-testing on each new llama.cpp release; it is the largest remaining win for agent loops.
+1. **`--cache-reuse 256`, once it is possible.** Per-turn prefill of a 40k conversation could go from ~40 s to ~1 s. The reference setup left the prompt cache off after a crash during state saving. Recheck on newer builds. [Linux launch and tuning](../linux/03-launch-and-tuning.md)
 2. **Less thinking.** On a thinking model most of the wait is the hidden reasoning before the answer. The Swift 1.5 post-train in the launchers cuts it by a quarter to a half; the next step is a client that sets the reasoning effort to low for trivial questions (model-choice file, section 3.3).
 3. **A smaller or mixture-of-experts model.** Decode is bandwidth bound. A ~16B-total / ~3B-active MoE at Q4 (~9 GB) would decode at 100+ tok/s with quality near a 14B dense model. Watch for MoE releases in the 8 to 12 GB range.
 4. **Fan curve.** Memory junction sat at 88 to 90 °C under sustained load; GDDR6 begins throttling in the mid-90s. A steeper curve costs nothing.
@@ -95,14 +99,14 @@ Whether the current model and file are the right pick for a GPU in the recommend
 |---|---|---|
 | llama-server's built-in web UI (`http://127.0.0.1:18080`) | chat, zero setup | |
 | Cline (VS Code) | agent with file and terminal tools | provider "OpenAI compatible", base URL `http://127.0.0.1:18080/v1` |
-| Zed | fast editor with a native llama.cpp provider | [Swift model setup and settings](./03-zed-setup.md) |
-| Code OSS / VS Code built-in agent | file edits and terminal tools in Chat | [Custom Endpoint setup for Swift](./04-code-oss-setup.md); requires a build with that provider |
+| Zed | fast editor with a native llama.cpp provider | [Swift model setup and settings](../common/03-zed-setup.md) |
+| Code OSS / VS Code built-in agent | file edits and terminal tools in Chat | [Custom Endpoint setup for Swift](../common/04-code-oss-setup.md); requires a build with that provider |
 | llama-swap | several models behind one port, swapped on demand | useful with two or three models; still one at a time |
 | Continue, Aider, OpenCode | other agents; Aider is strong for tight edit loops | all speak the OpenAI API |
 | LM Studio | GUI with its own ROCm / Vulkan build | fine for trying models; updates slower than a local build |
 | llama.cpp Vulkan backend | needs no ROCm; the official zip just works | 10 to 30 % slower than this HIP build on RDNA 4; the fallback if a driver update breaks ROCm |
 
-The URLs above use the Linux launcher’s port 18080; the Windows launcher uses 8080.
+The URLs above use the Swift Linux launcher’s port 18080.
 
 ---
 

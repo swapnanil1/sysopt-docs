@@ -1,5 +1,7 @@
 # Which model, which file, and the speed trick that trades context for tokens per second
 
+[Dense model guide](README.md)
+
 ## What this file is
 
 Shared by the Windows and Linux guides. The [reality check](./01-reality-check.md) said the model is now the bottleneck. This file answers the follow-up: is the model on the benchmark configuration the right one, is the *file* the right one, and what the one remaining large speedup costs. It is written for someone new to running models locally, so the terms are explained before they are used.
@@ -8,7 +10,7 @@ Recommended baseline for the supplied 27B examples: a supported AMD GPU with at 
 
 **Current Linux baseline:** the example ROCm launcher uses the Swift IQ3_S-mtp file at **65536 total context / 16384 output**, q8 KV and MTP. Follow the [Linux measurement procedure](../linux/03-launch-and-tuning.md#2-measure-throughput-without-mixing-workloads) to establish throughput on your own hardware. Windows measurements below describe a different memory environment and do not set the Linux context ceiling.
 
-For first-time editor configuration, see [Zed with the local Swift model](./03-zed-setup.md) or [Code OSS's built-in agent with llama.cpp](./04-code-oss-setup.md).
+For first-time editor configuration, see [Zed with the local Swift model](../common/03-zed-setup.md) or [Code OSS's built-in agent with llama.cpp](../common/04-code-oss-setup.md).
 
 ---
 
@@ -80,7 +82,7 @@ Coding and terminal tasks up, maths and strict instruction following slightly do
 
 What to hold against it: every number is the maker's, with no independent evaluation yet; the quant's own divergence table says its IQ3_S sits a little further from its unquantized weights than ISTA's does from Qwen's, checked at 512 tokens of context only; the licence is the Swift Open License v1.0, free for personal use and for organisations under one million dollars of revenue, with the base model staying Apache 2.0; and the repo is gated, so the download needs a Hugging Face account with access granted.
 
-**Reasoning effort.** The template accepts xhigh, medium and low, defaulting to xhigh when no request or server setting supplies one. The publisher's BF16 evaluation favors xhigh overall, while medium is not consistently better than low; these results do not establish the best setting for a quantized coding worker. The Linux example deliberately requests medium with a 4,096-token reasoning budget to bound generation. OpenCode uses the same settings and an 8,192-token output limit. Treat these as operating limits, not a proven quality optimum. Compare efforts on small tasks with the same acceptance checks before increasing the budget. A hard cut can hurt an unfinished answer, but a one-token stop at a client's final-step boundary is a different failure; see the [reporting test](09-two-model-reference.md#test-reporting-without-touching-your-application).
+**Reasoning effort.** The template accepts xhigh, medium and low, defaulting to xhigh when no request or server setting supplies one. The publisher's BF16 evaluation favors xhigh overall, while medium is not consistently better than low; these results do not establish the best setting for a quantized coding worker. The Linux example deliberately requests medium with a 4,096-token reasoning budget to bound generation. OpenCode uses the same settings and an 8,192-token output limit. Treat these as operating limits, not a proven quality optimum. Compare efforts on small tasks with the same acceptance checks before increasing the budget. A hard cut can hurt an unfinished answer, but a one-token stop at a client's final-step boundary is a different failure; see the [reporting test](../common/09-two-model-reference.md#test-reporting-without-touching-your-application).
 
 ---
 
@@ -138,9 +140,9 @@ The measurements behind A, all on the benchmark configuration with the Swift fil
 
 Deeper drafting bought 3 tok/s for 300 MB on a card that is already full, inside run-to-run noise.
 
-Two things changed after that table was measured, and both launchers now carry them:
+Two things changed after those Windows measurements:
 
-- **`ROCBLAS_USE_HIPBLASLT=0`.** The runs above went through hipBLASLt for the model's 96 BF16 tensors. On a later session hipBLASLt crashed on gfx1201 at the first draft step, reproducibly (access violation in `libhipblaslt.dll`). With the variable at 0 rocBLAS uses its own kernels, which need a few hundred MB of workspace at the first task: **49k at q8_0 then ran out of VRAM**, and 32k at q8_0 measured 14 938 MB dedicated. The Windows launchers therefore retain 32K. The Linux baseline is 64K with q8 KV; it must be measured separately rather than inheriting this Windows limit.
+- **`ROCBLAS_USE_HIPBLASLT=0`.** The runs above went through hipBLASLt for the model's 96 BF16 tensors. A later run reproduced an access violation in `libhipblaslt.dll` on gfx1201 at the first draft step. With the variable at 0, rocBLAS used its own kernels and needed extra workspace on the first request. **49k at q8_0 ran out of VRAM**, and 32k at q8_0 measured 14 938 MB dedicated. The Windows Swift launcher settled on 32K. The Linux Swift baseline is 64K with q8 KV.
 - **`--cache-ram 0`.** The server's prompt cache saves a slot's state to RAM before every new task, and on this model that save throws and kills the server on the second request. With it off, measured on the Swift file at 32k, q8_0, `--spec-draft-n-max 3`: 62 tok/s on fresh code (90 % accepted), 44 tok/s on prose (54 %), 64 tok/s on a code rewrite (97 %), five requests back to back. That is why the launchers moved from 2 to 3; at 32k the 300 MB is affordable.
 
 The same four steps give the answer on any other card:

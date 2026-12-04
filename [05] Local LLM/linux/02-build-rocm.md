@@ -1,6 +1,6 @@
 # Step 2: Build llama.cpp with ROCm on Arch
 
-[Linux overview](../%5B02%5D%20Linux.md) · [Launcher and measurements](03-launch-and-tuning.md)
+[Linux overview](README.md) · [Launcher and measurements](03-launch-and-tuning.md)
 
 This is the source-build route. You can use it without installing the distribution's `llama-cpp` package. Commands use **gfx1201 as an example GPU target**, not a detected hardware requirement. Choose the target for your GPU and verify that your ROCm version supports it. Vulkan is optional.
 

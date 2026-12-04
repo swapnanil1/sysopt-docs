@@ -5,7 +5,7 @@
 # Example: JOBS=4 VULKAN=ON ./build-rocm.sh. Build jobs do not affect inference speed.
 set -euo pipefail
 
-SRC="$HOME/llm/src"
+SRC=${SRC:-"$HOME/llm/src"}
 OUT=${OUT:-$SRC/build-rocm}            # set a new directory after a major toolchain upgrade
 GPU=${GPU:-gfx1201}
 VULKAN=${VULKAN:-OFF}

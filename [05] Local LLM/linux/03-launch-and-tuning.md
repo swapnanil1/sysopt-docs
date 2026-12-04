@@ -1,8 +1,8 @@
 # Step 3: LAN launcher, speed checks, and Sway
 
-[Linux overview](../%5B02%5D%20Linux.md) · [Source build](02-build-rocm.md) · [Code client](../common/04-code-oss-setup.md)
+[Linux overview](README.md) · [Source build](02-build-rocm.md) · [Code client](../common/04-code-oss-setup.md)
 
-The Linux baseline is **65,536 total context tokens** (`-c 65536`), **16,384 maximum generated tokens** (`-n 16384`), one inference slot, q8 KV cache, and MTP drafting. The model listens on **all IPv4 interfaces**, port **18080**. Use the server's actual LAN IP in clients; `0.0.0.0` is a bind address. Loopback URLs below are server-side diagnostics, not a localhost-only hosting mode.
+The Swift baseline is **65,536 total context tokens** (`-c 65536`), **16,384 maximum generated tokens** (`-n 16384`), one inference slot, q8 KV cache, and MTP drafting. The launcher defaults to all IPv4 interfaces on port **18080**. Pass `--local` to listen only on loopback.
 
 ## 1. Install and inspect the launcher
 
@@ -39,7 +39,7 @@ Run either the launcher or the raw command, not both. For normal use:
 ~/llm/start-llm.sh
 ```
 
-The shipped launcher has no `--local` mode. Check [LAN addresses and firewall access](../common/05-network-access.md), then open `http://SERVER-IP:18080` from a client. The trusted-LAN service has no API authentication; do not forward it through the router.
+For LAN use, check [LAN addresses and firewall access](../common/05-network-access.md), then open `http://SERVER-IP:18080` from a client. For same-machine use, start `~/llm/start-llm.sh --local` and open `http://127.0.0.1:18080`.
 
 ### What these settings mean
 

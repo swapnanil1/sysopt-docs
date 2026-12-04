@@ -8,7 +8,7 @@
 
 Complete [network access](05-network-access.md) and record the server address, model ID, and context size. The example uses a Linux server at **192.168.1.50:18080** with model ID **swift-qwen**. Replace the IP with your server's address; use the LAN address even when testing the same hosted service from another device.
 
-The Linux quick start and tuned launcher use a 65536 context with a 16384 reply cap. The supplied Windows server launcher binds all IPv4 interfaces on port 8080 and retains a separate 32768 context; read its model ID from `/v1/models`. These values depend on the server, not on the OS running Zed.
+The Linux Swift launcher uses a 65536 context with a 16384 reply cap. For Qwen4 running on the same host as Zed, use `http://127.0.0.1:18081`, model ID `qwen4-35b`, and the active context reported by the server. [Check the active context](../moe/windows/README.md#daily-use-and-tuning)
 
 ## 2. Configure Zed
 
@@ -36,7 +36,7 @@ In Zed's command palette, open `zed: open settings file`. On Linux this is norma
 
 Use the server root URL for this native provider, without `/v1`. No API key is needed for the unauthenticated server configuration in this guide. These provider fields follow [Zed's local-model documentation](https://zed.dev/docs/ai/use-a-local-model).
 
-Match `max_tokens` to the server's `-c`: **65536** for the Linux baseline. The Windows launcher retains its separately measured **32768** context. This setting describes context capacity; it does not allocate more server memory. The launcher's `-n 16384` is a separate reply cap.
+Match `max_tokens` to the server's `-c`. The Linux Swift example uses **65536** and its `-n 16384` supplies a separate reply cap. The Windows Qwen4 launcher starts at **4096**.
 
 ## 3. Try chat, then file tools
 

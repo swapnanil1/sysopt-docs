@@ -75,7 +75,7 @@ If the device list is empty, Vulkan is not reachable: `vulkaninfo --summary` (pa
 
 ## 3. Get a model
 
-The reference model is Qwen3.8-27B in its Swift 1.5 post-train, as the GSQ-RCO IQ3_S quant in the version that carries the model's own draft head (`-mtp` in the name, 12.1 GB). Why this model, this quant and this twin, and the alternatives for a 16 GB card, are in [common/02-model-choice-and-speculation.md](../common/02-model-choice-and-speculation.md).
+The reference model is Qwen3.8-27B in its Swift 1.5 post-train, as the GSQ-RCO IQ3_S quant in the version that carries the model's own draft head (`-mtp` in the name, 12.1 GB). See the [dense model choice and speculation guide](../dense/02-model-choice-and-speculation.md) for the quantization and hardware details.
 
 The Swift repo is gated: open it in a browser once, signed in to Hugging Face, and accept the terms. Then download with a token from your account settings:
 

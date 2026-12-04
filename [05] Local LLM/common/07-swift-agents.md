@@ -1,6 +1,6 @@
 # Optional Swift Ask, Plan, and Agent profiles
 
-[Code setup](04-code-oss-setup.md) · [Linux server](../%5B02%5D%20Linux.md)
+[Code setup](04-code-oss-setup.md) · [Linux server](../linux/README.md)
 
 These are separate custom agents for **Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_S-mtp.gguf**. They preserve Code's built-in Ask, Plan, Agent, and Explore. Their instructions favor sequential work on one inference slot, focused file reads, bounded web results, and concise reports. They do not alter tokenization, raise the server context, or guarantee instruction compliance or measured token savings.
 

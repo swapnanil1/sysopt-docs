@@ -1,6 +1,6 @@
 # Network access: connect clients to services
 
-[Start here](../README.md) · [Linux server](../%5B02%5D%20Linux.md) · [Code client](04-code-oss-setup.md) · [Zed client](03-zed-setup.md)
+[Start here](../README.md) · [Linux server](../linux/README.md) · [Code client](04-code-oss-setup.md) · [Zed client](03-zed-setup.md)
 
 Use this guide after installing the model server. The examples use a Linux server at `192.168.1.50`; replace that example address with yours. The client may run Windows, Linux, or macOS. The search checks apply only if you installed [SearXNG](06-search-server.md).
 
@@ -22,13 +22,7 @@ curl -fsS http://127.0.0.1:18080/v1/models
 
 Expect `0.0.0.0:18080`, health status `ok`, and model ID `swift-qwen`. A server bound only to `127.0.0.1` cannot accept remote clients. Wait for model loading to finish before testing inference.
 
-**Windows-hosted model:** the supplied Windows launchers bind `0.0.0.0:8080`, use alias `swift-qwen`, and retain their separately measured **32768** context / **16384** output cap. Check `http://127.0.0.1:8080/health` on that server, and use `http://SERVER-IP:8080` from clients. In an elevated PowerShell, add a rule for the trusted private LAN if needed:
-
-```powershell
-New-NetFirewallRule -DisplayName "llama.cpp LAN 8080" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet
-```
-
-Review existing rules first and ensure the trusted network has the Private profile. This host rule is not needed on a Windows client connecting to Linux. The Windows lower context is historical platform-specific memory tuning, not a different Linux recommendation.
+**Local Qwen4:** the [Windows](../moe/windows/README.md#4-start-and-verify) and [Linux](../moe/linux/README.md#2-put-the-model-in-place-and-start) launchers bind to `127.0.0.1:18081` with alias `qwen4-35b`. Check `http://127.0.0.1:18081/health` on the same host. For an editor, use the active context size after tuning.
 
 ## 2. Find the server address
 
