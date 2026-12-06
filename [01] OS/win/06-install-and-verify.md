@@ -34,7 +34,7 @@ On the real machine:
 6. Run **Windows Update** and install applicable updates.
 7. Open **Windows Security → Virus & threat protection**. Verify that real-time protection is on and security intelligence is current. Review Defender's reported cloud and sample preferences in `privacy.log`. Under **Device security → Core isolation**, memory integrity reflects the option you chose in step 2, section 18. **App & browser control → Smart App Control** shows **Off** with the guide's default settings.
 8. If you change your mind about memory integrity, flip it in Windows Security → Device security → Core isolation and reboot. Section 18 says what it costs.
-9. In **Disk Management**, verify that the chosen disk is GPT and has a 300 MiB EFI System Partition and the Windows partition. Expect unallocated space after Windows only if you selected a custom size, aside from the disk's alignment and GPT overhead. Keep the USB for recovery. For Safe Mode, tap F8 right after the firmware logo.
+9. In **Disk Management**, verify that the chosen disk is GPT and has only the EFI System Partition and the Windows partition. The EFI size should match the chooser's confirmation, normally 200 MiB. Expect unallocated space after Windows only if you selected a custom size, aside from alignment and GPT overhead. In **Settings → Time & language**, check **India**, **English (India)** regional format, **India Standard Time**, and the US keyboard. Keep the USB for recovery. For Safe Mode, tap F8 right after the firmware logo.
 10. Optional: add the firewall allowlist from [07-firewall.md](07-firewall.md).
 
 ---

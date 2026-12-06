@@ -28,8 +28,8 @@ So editing a script in `scripts/` changes nothing by itself. Paste it into the g
 |---|---|---|
 | User account | `User` | step 2, section 9 |
 | Computer name | `MY-PC` | step 2, section 7 |
-| Time zone | `UTC` | step 2, section 8 |
-| Device region | United States, GeoID 244 | [step 3](03-disk-script.md#custom-images-and-region) |
+| Time zone | `India Standard Time` | step 2, section 8 |
+| Device region | India, GeoID 113 | [step 3](03-disk-script.md#custom-images-and-region) |
 
 The disk number and Windows partition size are selected at boot. The example can wipe a disk after the `WIPE` confirmation.
 

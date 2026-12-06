@@ -18,8 +18,8 @@ The script excludes USB and removable disks as reported to WinPE and protects th
 
 | Partition | Size | Format | Letter in WinPE |
 |---|---|---|---|
-| EFI System Partition | 300 MiB | FAT32 | `S:` |
-| Windows | Remaining usable space by default, or your custom size plus buffer | NTFS | `W:` |
+| EFI System Partition | 200 MiB for disks reporting 512-byte logical sectors. 300 MiB for native 4K or unknown sector size. | FAT32 with Windows default allocation units | `S:` |
+| Windows | Remaining usable space by default, or your custom size plus buffer | NTFS with 8 KiB (8,192-byte) allocation units | `W:` |
 
 This is a custom GPT layout with no Microsoft Reserved (MSR) or dedicated recovery partition. Keep the installer USB for recovery. Microsoft's standard layout includes both omitted partitions. [Microsoft UEFI/GPT partition guidance](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/configure-uefigpt-based-hard-drive-partitions?view=windows-11)
 
@@ -40,6 +40,6 @@ Before applying Windows, the script checks that both volumes are on the chosen d
 
 The chooser works with `sources\install.wim`, `install.esd` or `install.swm`. It looks for exactly one of `Windows 11 Pro` and `Windows 10 Pro`. For a differently named image, get the exact name with `DISM /English /Get-ImageInfo /ImageFile:<path>`, set `IMAGE_NAME` in `pe.cmd`, and regenerate the answer file.
 
-The script sets the installed device region to United States (GeoID `244`). To change it, update the `DeviceRegion` value in `pe.cmd` and regenerate the answer file. This setting is separate from the keyboard, language and time zone fields in the generator.
+The script sets the installed device region to India (GeoID `113`) before first boot. The answer file sets the locale and time zone, and the WinPE console uses the US keyboard. [Windows geographical IDs](https://learn.microsoft.com/en-us/windows/win32/intl/table-of-geographical-locations)
 
 Continue with the first-logon scripts. [Step 4](04-first-logon-scripts.md)

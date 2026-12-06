@@ -21,7 +21,7 @@ The generator copies all four into the XML. Setup runs them from the XML, it nev
 
 **Building your own:** go through sections 1 to 29 below and set each field. Anything personal to you is marked **CHANGE**.
 
-Use **Import .xml file** at the top of the generator to load this guide's settings. The example uses `User`, `MY-PC`, `UTC` and United States. Set every applicable **CHANGE** value and download your own answer file. [Example answer file](unattend/autounattend.example.xml)
+Use **Import .xml file** at the top of the generator to load this guide's settings. The example uses `User` and `MY-PC`, with India as the region and `India Standard Time` as the time zone. Set every applicable **CHANGE** value and download your own answer file. [Example answer file](unattend/autounattend.example.xml)
 
 Treat the example as a working installer. It can erase the disk you confirm at boot.
 
@@ -52,11 +52,13 @@ Do not click *Configure for minimal output* or *Just create one local user accou
 
 | Field | Value | Note |
 |---|---|---|
-| Windows display language | English (United States) | Must match the ISO from step 1. A mismatch fails the install. |
-| Language 1 | English (United States) | **CHANGE** if you want another regional format (dates, currency). |
-| Keyboard layout 1 | US | **CHANGE** to your physical keyboard. |
-| Language 2 / 3 | leave empty | Each extra language adds a language pack and an input method that loads at logon. Add only what you type in. |
-| Home location | your country | **CHANGE**. Only used to pre-fill the region in the PE script, which we override anyway (see section 3). |
+| Windows display language | English (United States) | Match the English (United States) ISO from step 1. |
+| Language 1 | English (India) | Sets Indian formats for dates, currency and numbers and sets the system locale. |
+| Keyboard layout 1 | US | The answer file lists one keyboard layout, US QWERTY. |
+| Language 2 / 3 | leave empty | Leave these empty to keep a single input method. |
+| Home location and device setup region | India | The locale supplies the home location. The custom PE script sets the device setup region to India. |
+
+Windows offers English (India) as a regional locale. The display language uses the English (United States) resources in this ISO. [Windows language packs](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/available-language-packs-for-windows?view=windows-11)
 
 **Why unattended:** every interactive screen here is an OOBE page you would otherwise click through.
 
@@ -107,7 +109,7 @@ Paste `pe.cmd` here if you are building the form from scratch. The imported exam
 
 ## 8. Time zone
 
-**Set:** *Set your time zone explicitly* → `UTC` in the example. **CHANGE** to yours, for example `India Standard Time`. Run `tzutil /l` in any Windows command prompt to list the exact names.
+Choose *Set your time zone explicitly* and select `India Standard Time` for Kolkata (UTC+05:30). Windows Time uses its default synchronization settings. [Windows time zone names](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/default-time-zones?view=windows-11)
 
 **Why:** the automatic option uses the location service to guess. Section 26's privacy script denies location access, so the guess would fail and you would boot with the wrong clock, which breaks HTTPS and Windows Update until fixed.
 

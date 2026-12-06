@@ -44,7 +44,7 @@ This section houses comprehensive guides for operating system installation, post
 ### Windows 11 Minimal Install Guide
 
 - **Files:** [`[01] OS/[04] Windows.md`](./[01]%20OS/[04]%20Windows.md) (index) + step files, scripts and templates in [`[01] OS/win/`](./[01]%20OS/win/)
-- **Description:** Build a Pro-only Windows 11 ISO with UUP dump, then import the example answer file. A WinPE disk chooser requires confirmation before wiping the selected drive and creating a 300 MiB EFI partition and a Windows partition. Setup automates deployment and first-logon performance, privacy and interface settings. The image keeps Microsoft Defender and Windows Update. The guide assumes a supported x86-64 CPU and 16 GB of RAM and includes an optional TinyWall allowlist.
+- **Description:** Build a Pro-only Windows 11 ISO with UUP dump, then import the example answer file. A WinPE disk chooser requires confirmation before wiping the selected drive and creating an EFI partition and a Windows partition. Setup automates deployment and first-logon performance, privacy and interface settings. The image keeps Microsoft Defender and Windows Update. The guide assumes a supported x86-64 CPU and 16 GB of RAM and includes an optional TinyWall allowlist.
 
 ---
 

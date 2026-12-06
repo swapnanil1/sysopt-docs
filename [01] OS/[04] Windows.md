@@ -2,7 +2,7 @@
 
 Laid out like the [Arch](./[01]%20ArchAIO.md) and [Bazzite](./[03]%20Bazzite.md) guides: one file per step in [`win/`](./win/), background in [`win/99-notes.md`](./win/99-notes.md). Written against Windows 11 Pro 26H2 (build 26300.9539, September 2026). The tweak scripts assume a desktop with a supported x86-64 CPU and 16 GB of RAM. Anything faster is fine.
 
-What you get is Windows 11 Pro without Edge, the Store or the extra inbox apps, with the latest cumulative update already in, a local account, and the performance, privacy and interface settings applied on first logon. The default disk layout is a 300 MiB EFI partition and a Windows partition that uses the rest. The image keeps Microsoft Defender and Windows Update.
+What you get is Windows 11 Pro without Edge, the Store or the extra inbox apps, with the latest cumulative update already in, a local account, and the performance, privacy and interface settings applied on first logon. The default disk layout is a 200 MiB EFI partition on standard disks and a Windows partition that uses the rest. The example uses India regional settings and the US keyboard. The image keeps Microsoft Defender and Windows Update.
 
 Building it takes about an hour the first time. The installer asks you to select and confirm a disk, then handles deployment and first logon automatically.
 

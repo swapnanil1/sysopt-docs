@@ -85,9 +85,9 @@ reg.exe LOAD HKLM\mount W:\Windows\System32\config\SYSTEM
 reg.exe ADD HKLM\mount\ControlSet001\Control\FileSystem /v NtfsDisable8dot3NameCreation /t REG_DWORD /d 1 /f
 reg.exe UNLOAD HKLM\mount
 
-call :print "Setting device setup region to United States (GeoID 244)"
+call :print "Setting device setup region to India (GeoID 113)"
 reg.exe LOAD HKLM\mount W:\Windows\System32\config\SOFTWARE
-reg.exe ADD "HKLM\mount\Microsoft\Windows\CurrentVersion\Control Panel\DeviceRegion" /v DeviceRegion /t REG_DWORD /d 244 /f
+reg.exe ADD "HKLM\mount\Microsoft\Windows\CurrentVersion\Control Panel\DeviceRegion" /v DeviceRegion /t REG_DWORD /d 113 /f
 reg.exe UNLOAD HKLM\mount
 
 call :print "Restarting. Boot the selected disk if the firmware returns to USB."
@@ -156,10 +156,10 @@ exit /b 0
 
 ::VBS Option Explicit
 ::VBS Const MiB = 1048576, GiB = 1073741824
-::VBS Const EfiMiB = 300, AlignmentMiB = 4, MinGiB = 32
+::VBS Const AlignmentMiB = 4, MinGiB = 32
 ::VBS Const LayoutPath = "X:\sysopt-layout.txt"
 ::VBS Dim wmi, fso, shell, digits, protectedDisks, choices, disk, key, answer, reason
-::VBS Dim wanted, maxSize, identity, fresh, layout, attempt
+::VBS Dim wanted, maxSize, efiMiB, identity, fresh, layout, attempt
 ::VBS Set wmi = GetObject("winmgmts:\\.\root\cimv2")
 ::VBS Set fso = CreateObject("Scripting.FileSystemObject")
 ::VBS Set shell = CreateObject("WScript.Shell")
@@ -176,7 +176,7 @@ exit /b 0
 ::VBS         reason = Exclusion(disk, protectedDisks)
 ::VBS         If reason = "" Then
 ::VBS             choices.Add key, disk
-::VBS             reason = "max custom C: " & MaxGiB(disk.Size) & " GiB"
+::VBS             reason = "max custom C: " & MaxGiB(disk) & " GiB"
 ::VBS         Else
 ::VBS             reason = "unavailable: " & reason
 ::VBS         End If
@@ -195,7 +195,8 @@ exit /b 0
 ::VBS     If answer <> "R" Then
 ::VBS         Set disk = choices(key)
 ::VBS         identity = Fingerprint(disk)
-::VBS         maxSize = MaxGiB(disk.Size)
+::VBS         maxSize = MaxGiB(disk)
+::VBS         efiMiB = EfiSizeMiB(disk)
 ::VBS         WScript.Echo "Selected disk " & key & "  " & DiskDescription(disk)
 ::VBS         Do
 ::VBS             answer = Prompt("C: size [Enter=use remaining space, " & MinGiB & "-" & maxSize & " GiB, B=back, Q=cancel]: ")
@@ -214,9 +215,9 @@ exit /b 0
 ::VBS             WScript.Echo vbCrLf & "ALL partitions and data on disk " & key & " will be erased."
 ::VBS             WScript.Echo DiskDescription(disk)
 ::VBS             If wanted = 0 Then
-::VBS                 WScript.Echo "Layout: 300 MiB EFI + Windows using the remaining space."
+::VBS                 WScript.Echo "Layout: " & efiMiB & " MiB EFI + Windows using the remaining space."
 ::VBS             Else
-::VBS                 WScript.Echo "Layout: 300 MiB EFI + " & wanted & " GiB Windows (+" & BufferMiB(wanted) & " MiB). Remaining space stays unallocated."
+::VBS                 WScript.Echo "Layout: " & efiMiB & " MiB EFI + " & wanted & " GiB Windows (+" & BufferMiB(wanted) & " MiB). Remaining space stays unallocated."
 ::VBS             End If
 ::VBS             If Prompt("Type WIPE " & key & " to install [anything else=back, Q=cancel]: ") = "WIPE " & key Then Exit Do
 ::VBS             WScript.Echo "Confirmation did not match. No disk changes were made."
@@ -233,12 +234,12 @@ exit /b 0
 ::VBS If fresh Is Nothing Then Fail "The selected disk disappeared. Reboot and start again."
 ::VBS If Fingerprint(fresh) <> identity Then Fail "Disk identity changed. Reboot and start again."
 ::VBS If Exclusion(fresh, protectedDisks) <> "" Then Fail "The selected disk is no longer eligible."
-::VBS If wanted > MaxGiB(fresh.Size) Then Fail "The selected disk no longer has enough capacity."
+::VBS If wanted > MaxGiB(fresh) Then Fail "The selected disk no longer has enough capacity."
 ::VBS Set layout = fso.CreateTextFile(LayoutPath, True)
 ::VBS layout.WriteLine "SELECT DISK=" & key
 ::VBS layout.WriteLine "CLEAN"
 ::VBS layout.WriteLine "CONVERT GPT"
-::VBS layout.WriteLine "CREATE PARTITION EFI SIZE=" & EfiMiB
+::VBS layout.WriteLine "CREATE PARTITION EFI SIZE=" & efiMiB
 ::VBS layout.WriteLine "FORMAT QUICK FS=FAT32 LABEL=System"
 ::VBS layout.WriteLine "ASSIGN LETTER=S"
 ::VBS If wanted = 0 Then
@@ -246,13 +247,13 @@ exit /b 0
 ::VBS Else
 ::VBS     layout.WriteLine "CREATE PARTITION PRIMARY SIZE=" & (CDbl(wanted) * 1024 + BufferMiB(wanted))
 ::VBS End If
-::VBS layout.WriteLine "FORMAT QUICK FS=NTFS LABEL=Windows"
+::VBS layout.WriteLine "FORMAT QUICK FS=NTFS LABEL=Windows UNIT=8192"
 ::VBS layout.WriteLine "ASSIGN LETTER=W"
 ::VBS layout.Close
-::VBS WScript.Echo vbCrLf & "Wiping and formatting disk " & key & "..."
+::VBS WScript.Echo vbCrLf & "Wiping and formatting disk " & key
 ::VBS If shell.Run("diskpart.exe /s " & LayoutPath, 1, True) <> 0 Then Fail "DiskPart could not finish. Check its output before retrying."
 ::VBS For attempt = 1 To 20
-::VBS     If CheckVolumes(key, wanted) Then
+::VBS     If CheckVolumes(key, wanted, efiMiB) Then
 ::VBS         Set layout = fso.CreateTextFile("X:\sysopt-layout.ok", False)
 ::VBS         layout.Close
 ::VBS         WScript.Quit 0
@@ -296,21 +297,26 @@ exit /b 0
 ::VBS         Exclusion = "USB or removable media"
 ::VBS     ElseIf pnp = "" Or IsNull(drive.Size) Then
 ::VBS         Exclusion = "missing disk identity or capacity"
-::VBS     ElseIf MaxGiB(drive.Size) < MinGiB Then
+::VBS     ElseIf MaxGiB(drive) < MinGiB Then
 ::VBS         Exclusion = "too small for " & MinGiB & " GiB of Windows space"
 ::VBS     End If
 ::VBS End Function
 ::VBS Function Fingerprint(drive)
-::VBS     Fingerprint = drive.PNPDeviceID & "|" & drive.SerialNumber & "|" & drive.Model & "|" & drive.Size
+::VBS     Fingerprint = drive.PNPDeviceID & "|" & drive.SerialNumber & "|" & drive.Model & "|" & drive.Size & "|" & drive.BytesPerSector
+::VBS End Function
+::VBS Function EfiSizeMiB(drive)
+::VBS     ' Keep the 300 MiB layout for native 4K sectors and unknown geometry.
+::VBS     EfiSizeMiB = 300
+::VBS     If drive.BytesPerSector = 512 Then EfiSizeMiB = 200
 ::VBS End Function
 ::VBS Function BufferMiB(size)
 ::VBS     ' Around 100-999 GB Explorer uses whole GB. Below 100 it can show a decimal.
 ::VBS     BufferMiB = 250
 ::VBS     If size < 100 Then BufferMiB = 32
 ::VBS End Function
-::VBS Function MaxGiB(bytes)
+::VBS Function MaxGiB(drive)
 ::VBS     Dim available, candidate
-::VBS     available = Fix(CDbl(bytes) / MiB) - EfiMiB - AlignmentMiB
+::VBS     available = Fix(CDbl(drive.Size) / MiB) - EfiSizeMiB(drive) - AlignmentMiB
 ::VBS     candidate = Int(available / 1024)
 ::VBS     If candidate * 1024 + BufferMiB(candidate) > available Then candidate = candidate - 1
 ::VBS     MaxGiB = candidate
@@ -399,7 +405,7 @@ exit /b 0
 ::VBS     Next
 ::VBS     If Not found And Not allowUnmapped Then Fail "Could not identify the physical disk behind installation source " & letter
 ::VBS End Sub
-::VBS Function CheckVolumes(key, size)
+::VBS Function CheckVolumes(key, size, efiMiB)
 ::VBS     Dim windows, efi, part, expectedBytes, onTarget, efiOnTarget
 ::VBS     CheckVolumes = False
 ::VBS     If Not fso.DriveExists("W:") Or Not fso.DriveExists("S:") Then Exit Function
@@ -418,7 +424,7 @@ exit /b 0
 ::VBS     Next
 ::VBS     efiOnTarget = False
 ::VBS     For Each part In Partitions("S:")
-::VBS         If CStr(part.DiskIndex) <> key Or CDbl(part.Size) <> EfiMiB * MiB Then Exit Function
+::VBS         If CStr(part.DiskIndex) <> key Or CDbl(part.Size) <> efiMiB * MiB Then Exit Function
 ::VBS         efiOnTarget = True
 ::VBS     Next
 ::VBS     If size = 0 Then size = MinGiB
