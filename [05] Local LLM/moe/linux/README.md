@@ -45,6 +45,8 @@ bash '[05] Local LLM/moe/linux/setup.sh'
 
 [Setup](setup.sh) checks device access, clones the pinned source, verifies and extracts the matching web UI, installs the scripts and shared coding trial, builds the server and benchmark binary, checks `ROCm0`, then verifies or downloads the weights. A fresh install needs internet access. The server runs offline afterward. No service starts at boot.
 
+The build may warn that it is “building without an embedded UI.” This is expected. The launcher serves the verified release files from `ui/llama-b13414/` with `--path`. This also avoids a second UI download during offline rebuilds.
+
 ```text
 ~/llms/
   instructions/                    optional location of this clone
