@@ -54,6 +54,12 @@ The [monitor](memory_guard.py) samples every 100 ms. It requests shutdown if the
 
 The first 64K MTP run peaked at 15,455 MiB across the whole GPU, leaving 849 MiB free. Available RAM reached a minimum of 3,018 MiB. System swap usage rose by 416 MiB. A larger desktop workload can change those margins. GTT measures GPU-accessible system memory and has different accounting from Windows shared GPU memory.
 
+## Restore verification
+
+We cloned a local Git bundle, built b13414 in a separate directory on the same system and reused the verified source, UI archive and GGUFs. Both shards used their standard IQ4_XS filenames. The benchmark passed with 14,761 MiB of server VRAM. Total card use reached 15,905 MiB, leaving **399 MiB free**. Check desktop use before launching with `python3 -B ~/llms/llamacpp/memory_guard.py --check`.
+
+The first build also fetched an embedded UI. After disabling that download, we repeated setup with `--offline` and ran the launcher without overrides. The browser page, API, 65,536-token context and coding trial passed. The long edit processed 53,192 new tokens at 1,935 tok/s, generated 66 tokens at 49.5 tok/s and accepted 43 of 44 draft tokens. The deep task took 32.70 seconds. This test used the installed ROCm packages and cached model files.
+
 ## Repeat a comparison
 
 With port 18081 free, run these from `~/llms`. The benchmark takes a label, context and **final** CPU expert count. It enables MTP only when given `--mtp`, independently of the interactive launcher default.
