@@ -1,63 +1,107 @@
-# Qwen4 on Linux with ROCm
+# Qwen4 on Arch Linux and CachyOS
 
-[Model and weights](../README.md) · [Shared Linux setup](../../linux/README.md) · [Windows results](../windows/tuning.md)
+[Model files](../README.md) · [Measurements and parameters](tuning.md) · [Windows results](../windows/tuning.md)
 
-Use this path to compare Qwen4-35B-A3B under i3 with the Windows ROCm run. It uses the same GGUF, llama.cpp source tag, and synthetic coding tasks. The Linux RX 9070 context limit and throughput still need to be measured.
+The default is **Qwen4-35B-A3B UD-IQ4_XS with 65,536 tokens and two-token MTP**. This text-only setup targets the RX 9070 (`gfx1201`, 16 GB) and Ryzen 5 3600 with 16 GB RAM. It builds llama.cpp [b13414](https://github.com/ggml-org/llama.cpp/releases/tag/b13414) from Git with HIP and native CPU optimization. Vulkan is disabled.
 
-## 1. Build the runtime
+## 1. Install the prerequisites
 
-On CachyOS or Arch, install the dependencies in the [Linux ROCm build guide](../../linux/02-build-rocm.md#1-install-the-dependencies-you-need). Run the blocks below in Bash from the root of the `sysopt-docs` checkout. The RX 9070 target is `gfx1201`.
-
-```bash
-LLM_DOCS="$PWD/[05] Local LLM"
-mkdir -p "$HOME/llm"
-git clone --depth 1 --branch b12973 https://github.com/ggml-org/llama.cpp.git "$HOME/llm/src-qwen4"
-SRC="$HOME/llm/src-qwen4" GPU=gfx1201 JOBS=2 bash "$LLM_DOCS/linux/scripts/build-rocm.sh"
-```
-
-Reuse `~/llm/src-qwen4` on later builds and run the build line again. Confirm that device detection lists the RX 9070 as `ROCm0`. Record the Linux runtime with `/opt/rocm/bin/hipconfig --version` when comparing results. The build uses its own checkout and build directory. [Matching llama.cpp tag](https://github.com/ggml-org/llama.cpp/releases/tag/b12973)
-
-## 2. Put the model in place and start
-
-Copy or download [both UD-IQ3_XXS GGUF shards](../README.md#download-the-two-gguf-shards) into `~/llm/models/Qwen4`, keeping their filenames. To use both files from an existing mounted SSD, set `MODEL_DIR` to that folder when launching. Stop any other instance using the RX 9070 before collecting the baseline.
+Use the AMDGPU kernel driver and an SSD with about 40 GiB free. The two weights total 32.04 GB. From a fresh Arch or CachyOS install, run the package command yourself. The scripts run as your regular user.
 
 ```bash
-LLM_DOCS="$PWD/[05] Local LLM"
-bash "$LLM_DOCS/moe/linux/start-qwen4.sh"
+sudo pacman -Syu --needed base-devel cmake ninja git openssl curl python tar gzip diffutils hip-runtime-amd hipblas rocblas rocminfo
 ```
 
-Wait for the model to load. From a second terminal, verify the API:
+Reboot if the upgrade replaced the running kernel. Check the device from a terminal in the desktop session.
+
+```bash
+/opt/rocm/bin/rocm_agent_enumerator
+/opt/rocm/bin/rocminfo | grep -E 'Marketing Name|gfx1201'
+ls -l /dev/kfd /dev/dri/renderD*
+```
+
+Expect `gfx1201`, the Radeon RX 9070, and read/write access to the compute and render devices. The tested packages were ROCm 10.2. Arch is rolling, so record the actual versions with `pacman -Q hip-runtime-amd rocblas hipblas`. The HIP component version printed by `hipconfig` can differ from the ROCm release.
+
+## 2. Restore from a clone
+
+Start at the root of a clone containing this guide. The clone can be named `instructions`, `sysopt-docs`, or anything else.
+
+If your changes are local, save a Git bundle to storage that will survive the reinstall. The bundle contains committed instructions, scripts and results. Back up the weights separately to save a 32 GB download.
+
+```bash
+# Before reinstalling, from ~/llms with your backup drive mounted
+git -C instructions bundle create /path/to/backup/instructions.bundle HEAD refs/heads/main
+
+# After reinstalling the prerequisites, restore your local copy
+git clone /path/to/backup/instructions.bundle ~/llms/instructions
+cd ~/llms/instructions
+```
+
+**Have a backup?** Before setup, put the [two GGUFs](../README.md#linux-iq4_xs) in `~/llms/models/Qwen4/`. The installer reuses verified files, including the older IQ3_XXS second shard. Otherwise it downloads the two IQ4_XS shards.
+
+```bash
+bash '[05] Local LLM/moe/linux/setup.sh'
+```
+
+[Setup](setup.sh) checks device access, clones the pinned source, verifies and extracts the matching web UI, installs the scripts and shared coding trial, builds the server and benchmark binary, checks `ROCm0`, then verifies or downloads the weights. A fresh install needs internet access. The server runs offline afterward. No service starts at boot.
+
+```text
+~/llms/
+  instructions/                    optional location of this clone
+  models/Qwen4/                    two GGUF files
+  llamacpp/
+    src/                           llama.cpp Git checkout
+    build-gfx1201/bin/             llama-server, llama-bench and libraries
+    ui/llama-b13414/               offline Llama Chat
+    cache/  tmp/                   release archive and working files
+    logs/  benchmarks/             build logs, server logs and trial JSON
+    start-qwen4.sh  build.sh
+    memory_guard.py  benchmark.py  coding_trial.py
+```
+
+To change the installation directory, prefix setup with `LLMS_ROOT=/absolute/path` and use that directory in place of `~/llms` below. Setup copies the helpers so the installed launcher and tests work independently of the clone. Rerunning setup preserves numbered backups of changed helpers and leaves a different source revision alone. Stop any running server before rebuilding.
+
+## 3. Start and verify
+
+```bash
+cd ~/llms
+./llamacpp/start-qwen4.sh
+```
+
+Open [Llama Chat](http://127.0.0.1:18081/) when the model finishes loading. The server runs in the foreground. Use **Ctrl+C** to release the GPU. For an editor, set the OpenAI-compatible base URL to `http://127.0.0.1:18081/v1`, model ID to `qwen4-35b`, and context to `65536`. Use `local` if a key placeholder is required. The server binds only to loopback.
+
+In another terminal, check the live server.
 
 ```bash
 curl -fsS http://127.0.0.1:18081/health
 curl -fsS http://127.0.0.1:18081/v1/models
+curl -fsS http://127.0.0.1:18081/props | python3 -c 'import json,sys; print(json.load(sys.stdin)["default_generation_settings"]["n_ctx"])'
 ```
 
-Expect `ok` and model ID `qwen4-35b`. An editor on the same machine can use `http://127.0.0.1:18081/v1`. The launcher starts at 4,096 tokens, ten CPU expert layers, and MTP off. Press **Ctrl+C** in its terminal to stop it. Set `LLAMA_SERVER` if using a different Qwen4-capable binary or `DEVICE` if the RX 9070 has a different ROCm ID.
+Expect `ok`, `qwen4-35b` and `65536`. A 503 during startup can mean the model is still loading.
 
-## 3. Measure and raise context
+| Profile | Command from `~/llms` |
+|---|---|
+| 64K + MTP, default | `./llamacpp/start-qwen4.sh` |
+| 64K, MTP off | `MTP=0 ./llamacpp/start-qwen4.sh` |
+| 48K + MTP | `CONTEXT=49152 ./llamacpp/start-qwen4.sh` |
+| 48K, MTP off | `CONTEXT=49152 MTP=0 ./llamacpp/start-qwen4.sh` |
+| 32K, MTP off | `CONTEXT=32768 MTP=0 ./llamacpp/start-qwen4.sh` |
 
-Install Python if `python3 --version` is unavailable (`sudo pacman -S --needed python` on Arch or CachyOS). Start with i3 idle and record which editor, browser, and compositor processes are open. Keep those conditions consistent across runs. In a second Bash terminal at the repo root, save the first result:
+## 4. Test the installation
+
+Stop the interactive server first. The [benchmark runner](benchmark.py) owns port 18081 during the test. It starts a monitored server, checks the API, browser page and live context, runs the [coding trial](../coding_trial.py), then stops its own server.
 
 ```bash
-LLM_DOCS="$PWD/[05] Local LLM"
-mkdir -p "$HOME/llm/trials"
-python3 -B "$LLM_DOCS/moe/coding_trial.py" --context 4096 > "$HOME/llm/trials/i3-4096.json"
+cd ~/llms
+python3 -B llamacpp/benchmark.py daily 65536 18 --mtp --coding
 ```
 
-The trial checks a file read, an exact edit, and a test call. In the JSON, the deep `replace_text` turn shows the long prompt size and its `prompt_per_second` and `predicted_per_second` rates. To test the next context, stop the launcher, restart it with `CONTEXT=8192` before `bash`, then run the trial with `--context 8192` and a new output filename. Repeat at `16384`, `32768`, `49152`, and `65536` while results remain usable. The trial rejects a mismatch with the live context and gives each request 120 seconds.
+Look for a passing JSON file in `llamacpp/benchmarks/` and the matching log in `llamacpp/logs/`. Compare the deep edit and memory readings with the [measured profiles](tuning.md). To check an already-running default server without restarting it, run `python3 -B llamacpp/coding_trial.py --context 65536`.
 
-Take memory snapshots before starting the server and after the long workload:
+## Recovery
 
-```bash
-free -m
-for device in /sys/class/drm/card[0-9]*/device; do
-    [[ -r "$device/mem_info_vram_used" ]] || continue
-    awk '{printf "%s %.0f MiB\n", FILENAME, $1 / 1048576}' \
-        "$device/mem_info_vram_used" "$device/mem_info_gtt_used"
-done
-```
-
-Use the RX 9070 readings. Linux GTT accounts for GPU-accessible system memory. Compare its growth across Linux runs and check swap activity with `vmstat 1` if latency rises. The Windows shared GPU number uses different accounting. [AMDGPU memory counters](https://kernel.org/doc/html/latest/gpu/amdgpu/driver-misc.html)
-
-After an allocation failure, timeout, or unreliable tool sequence, restart with the last passing context and verify it again. Once context is stable, vary `CPU_MOE_LAYERS` or test `--spec-type draft-mtp --spec-draft-n-max 2` as a launcher argument in separate runs. When comparing Windows and Linux speed, use the same context and workload size.
+- **Interrupted download** — rerun setup. It resumes `.part` files and checks SHA-256 before renaming them. If verification fails, move the named file aside and rerun. Setup never repairs a mismatched model in place.
+- **Offline rebuild** — use `bash '[05] Local LLM/moe/linux/setup.sh' --offline` from the clone with the packages, pinned source, cached UI archive and weights already present. If a build ran out of memory, rerun setup with `JOBS=2` so the remaining steps also finish. For a compile-only retry use `JOBS=2 ~/llms/llamacpp/build.sh`. The tested default is six jobs. After a toolchain change, move the old `build-gfx1201` directory aside first.
+- **Memory guard stopped the server** — close GPU-heavy apps. Try `BATCH=1024 ./llamacpp/start-qwen4.sh` to reduce compute buffers, or switch to 48K without MTP to lower host RAM demand. Check `free -m` and `vmstat 1` for swap activity. See the [guard thresholds](tuning.md#memory-guard).
+- **Missing or ambiguous GPU** — the guide assumes one RX 9070 on `ROCm0`. The guard discovers its PCI address through sysfs. For multiple matching devices, set `GPU_PCI` to the correct PCI address and use `DEVICE` for the matching llama.cpp device. Confirm the mapping before running a trial.

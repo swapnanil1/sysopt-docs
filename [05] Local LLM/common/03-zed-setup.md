@@ -8,7 +8,7 @@
 
 Complete [network access](05-network-access.md) and record the server address, model ID, and context size. The example uses a Linux server at **192.168.1.50:18080** with model ID **swift-qwen**. Replace the IP with your server's address; use the LAN address even when testing the same hosted service from another device.
 
-The Linux Swift launcher uses a 65536 context with a 16384 reply cap. For Qwen4 running on the same host as Zed, use `http://127.0.0.1:18081`, model ID `qwen4-35b`, and the active context reported by the server. [Check the active context](../moe/windows/README.md#daily-use-and-tuning)
+The Linux Swift launcher uses a 65536 context with a 16384 reply cap. For Qwen4 running on the same host as Zed, use `http://127.0.0.1:18081`, model ID `qwen4-35b`, and the active context reported by the server. Check the active context on [Linux](../moe/linux/README.md#3-start-and-verify) or [Windows](../moe/windows/README.md#daily-use-and-tuning).
 
 ## 2. Configure Zed
 
