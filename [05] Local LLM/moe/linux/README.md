@@ -2,7 +2,7 @@
 
 [Model files](../README.md) · [Measurements and parameters](tuning.md) · [Windows results](../windows/tuning.md)
 
-The default is **Qwen4-35B-A3B UD-IQ4_XS with 65,536 tokens and two-token MTP**. This text-only setup targets the RX 9070 (`gfx1201`, 16 GB) and Ryzen 5 3600 with 16 GB RAM. It builds llama.cpp [b13414](https://github.com/ggml-org/llama.cpp/releases/tag/b13414) from Git with HIP and native CPU optimization. Vulkan is disabled.
+The balanced default is **Qwen4-35B-A3B UD-IQ4_XS with 65,536 tokens and two-token MTP**. This text-only setup targets the RX 9070 (`gfx1201`, 16 GB) and Ryzen 5 3600 with 16 GB RAM. It builds llama.cpp [b13414](https://github.com/ggml-org/llama.cpp/releases/tag/b13414) from Git with HIP and native CPU optimization. Vulkan is disabled.
 
 ## 1. Install the prerequisites
 
@@ -65,6 +65,8 @@ To change the installation directory, prefix setup with `LLMS_ROOT=/absolute/pat
 
 ## 3. Start and verify
 
+The balanced 64K MTP profile uses 19 CPU and 21 GPU routed expert blocks, a 2,048-token batch and a 1,536-token microbatch. The [memory guard](tuning.md#memory-guard) can stop the server if other apps consume the remaining memory. Check desktop load first with `python3 -B ~/llms/llamacpp/memory_guard.py --check`.
+
 ```bash
 cd ~/llms
 ./llamacpp/start-qwen4.sh
@@ -98,7 +100,7 @@ Stop the interactive server first. The [benchmark runner](benchmark.py) owns por
 
 ```bash
 cd ~/llms
-python3 -B llamacpp/benchmark.py daily 65536 18 --mtp --coding
+python3 -B llamacpp/benchmark.py daily 65536 19 --mtp --coding
 ```
 
 Look for a passing JSON file in `llamacpp/benchmarks/` and the matching log in `llamacpp/logs/`. Compare the deep edit and memory readings with the [measured profiles](tuning.md). To check an already-running default server without restarting it, run `python3 -B llamacpp/coding_trial.py --context 65536`.

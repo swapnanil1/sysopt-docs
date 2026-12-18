@@ -21,6 +21,9 @@ def find_gpu():
 
 
 GPU = find_gpu()
+MAX_SERVER_MIB = 14400
+MIN_FREE_GPU_MIB = 768
+MIN_AVAILABLE_RAM_MIB = 1536
 
 
 def gpu(counter):
@@ -56,8 +59,14 @@ def sample(server, stop, record):
         record["peak_gtt_mib"] = max(record["peak_gtt_mib"], gtt)
         record["min_available_mib"] = min(record["min_available_mib"], ram)
         record["peak_swap_mib"] = max(record["peak_swap_mib"], swap)
-        if used > total - 256 or (resident or used - record["idle_gpu_mib"]) > 15200 or ram < 384:
-            record["guard"] = f"Stopped at {used} MiB total VRAM, {ram} MiB available RAM"
+        server_mib = resident or used - record["idle_gpu_mib"]
+        free_gpu = round(total - used, 1)
+        if server_mib > MAX_SERVER_MIB or free_gpu < MIN_FREE_GPU_MIB or ram < MIN_AVAILABLE_RAM_MIB:
+            record["guard"] = (
+                f"Memory guard stopping server. Server VRAM {server_mib} MiB (max {MAX_SERVER_MIB}), "
+                f"free VRAM {free_gpu} MiB (min {MIN_FREE_GPU_MIB}), "
+                f"available RAM {ram} MiB (min {MIN_AVAILABLE_RAM_MIB})"
+            )
             server.terminate()
             return
 

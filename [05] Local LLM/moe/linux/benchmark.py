@@ -42,7 +42,7 @@ def main():
     p.add_argument("label", type=str)
     p.add_argument("context", type=int)
     p.add_argument("cpu_layers", type=int)
-    p.add_argument("--ub", type=int, default=2048)
+    p.add_argument("--ub", type=int, help="Microbatch (default: smaller of batch and 1536)")
     p.add_argument("--batch", type=int, default=2048)
     p.add_argument("--tb", type=int, default=6)
     p.add_argument("--load", choices=["mmap", "none"], default="none")
@@ -51,6 +51,8 @@ def main():
     p.add_argument("--coding", action="store_true")
     p.add_argument("--mtp", action="store_true")
     args = p.parse_args()
+    if args.ub is None:
+        args.ub = min(args.batch, 1536)
     if not args.label.replace("-", "").replace("_", "").isalnum():
         p.error("use a simple label")
     with socket.socket() as probe:
