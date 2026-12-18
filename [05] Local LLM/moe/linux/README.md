@@ -72,6 +72,8 @@ cd ~/llms
 
 Open [Llama Chat](http://127.0.0.1:18081/) when the model finishes loading. The server runs in the foreground. Use **Ctrl+C** to release the GPU. For an editor, set the OpenAI-compatible base URL to `http://127.0.0.1:18081/v1`, model ID to `qwen4-35b`, and context to `65536`. Use `local` if a key placeholder is required. The server binds only to loopback.
 
+To use the model in Code OSS, [restore the local endpoint and Qwen4 Ask, Plan and Agent profiles](../../common/04-code-oss-setup.md#qwen4-on-this-machine).
+
 In another terminal, check the live server.
 
 ```bash

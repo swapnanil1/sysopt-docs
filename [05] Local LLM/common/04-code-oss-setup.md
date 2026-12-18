@@ -1,6 +1,54 @@
-# Code OSS: Swift chat, agents, and web tools
+# Code OSS chat, agents and web tools
 
 [Start here](../README.md) · [Network access](05-network-access.md) · [Search server](06-search-server.md) · [Custom Swift agents](07-swift-agents.md)
+
+## Qwen4 on this machine
+
+Start the [64K Qwen4 server](../moe/linux/README.md#3-start-and-verify). In Code OSS, enable the bundled GitHub Copilot Chat extension for Custom Endpoint. Add this provider to the array in the active profile's `chatLanguageModels.json` using Chat → Manage Language Models. Keep existing providers. For an empty file use the full array below.
+
+```json
+[
+  {
+    "name": "Local llama.cpp",
+    "vendor": "customendpoint",
+    "apiKey": "local",
+    "apiType": "chat-completions",
+    "models": [
+      {
+        "id": "qwen4-35b",
+        "name": "Qwen4 35B Local",
+        "url": "http://127.0.0.1:18081/v1/chat/completions",
+        "toolCalling": true,
+        "vision": false,
+        "contextWindow": 65536,
+        "maxOutputTokens": 16384
+      }
+    ]
+  }
+]
+```
+
+From the root of the instructions clone, install the three profiles for the default Code OSS user. The copy skips existing files. Review any local edits before replacing an older copy.
+
+```bash
+prompts="$HOME/.config/Code - OSS/User/prompts"
+mkdir -p "$prompts"
+cp -n '[05] Local LLM/common/agents/'qwen4-*.agent.md "$prompts/"
+```
+
+In user settings, set **Chat → BYOK Utility Model Default** to **Main Agent Model** (`"chat.byokUtilityModelDefault": "mainAgent"`). This profile-wide setting follows the selected model for supported utility tasks. Explicit utility model selections take precedence. Keep default command permissions.
+
+Open a new local chat. If the modes are missing, run **Developer: Reload Window**. Check that the picker shows **Qwen4 35B Local**. The profiles use the qualified name `Qwen4 35B Local (customendpoint)` in Code OSS 1.138.0. If you rename the model, update the `model` field in all three files.
+
+| Mode | Tools and behavior |
+|---|---|
+| [Qwen4 Ask](agents/qwen4-ask.agent.md) | Read and search. Answer directly with file references. |
+| [Qwen4 Plan](agents/qwen4-plan.agent.md) | Read and search. Review the plan, then choose **Implement with Qwen4** and send it when ready. |
+| [Qwen4 Agent](agents/qwen4-agent.agent.md) | Read, search, edit and execute. Check the diff and test results. |
+
+These modes use one inference slot and request focused reads and sequential tool calls. The built-in modes remain available. To check the IDE integration, try Ask on a known constant, use Plan for a small change, then hand off to Agent in a disposable project. Inspect the actual edits and terminal output.
+
+## Swift on the LAN
 
 Run these steps on each client with its project open locally. llama.cpp does inference on the LAN server; Code reads and edits files, executes commands, and calls MCP tools on the client. Use a Code OSS build that provides the Custom Endpoint provider and MCP support; provider availability depends on the bundled or enabled extensions. This is Code's chat/agent interface; no Continue extension is needed for this connection.
 
