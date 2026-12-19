@@ -58,7 +58,7 @@ The [launcher](start-qwen4.sh) calculates placement before starting the server. 
 | Context | `-c 65536 -np 1 -ctk f16 -ctv f16 -fa auto`. FP16 caches, one slot. Automatic selection disabled the unsupported Flash Attention operation over K/V rows. |
 | Batching | `-b 2048 -ub 1536 -t 6 -tb 6`. `UBATCH` defaults to the smaller of `BATCH` and 1,536. |
 | MTP | `--spec-type draft-mtp --spec-draft-n-max 2`. The main GGUF contains the head. |
-| Prompt history | `--cache-ram 0 --no-cache-idle-slots --ctx-checkpoints 4`. Disable the extra host prompt cache while retaining four context checkpoints. |
+| Prompt history | `--cache-ram 0 --no-cache-idle-slots --ctx-checkpoints 2`. Keep up to two checkpoints per slot with the extra host prompt cache disabled. The December 18 benchmarks used four. |
 | Sampling | `--min-p 0`. The coding trial sets its own temperature. |
 | Local endpoint | `--host 127.0.0.1 --port 18081 --cors-origins localhost --alias qwen4-35b`. |
 

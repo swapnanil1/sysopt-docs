@@ -50,5 +50,5 @@ exec "${guard[@]}" "$server" -m "$main" "${extra[@]}" --no-mmproj --offline \
     --fit off -ngl 99 --n-cpu-moe "${CPU_MOE_LAYERS:-$cpu_layers}" -np 1 \
     -c "$context" -b "$batch" -ub "$ubatch" --min-p 0 \
     -t "${THREADS:-6}" -tb "${BATCH_THREADS:-6}" -fa auto \
-    -ctk "${KV:-f16}" -ctv "${KV:-f16}" --cache-ram 0 --no-cache-idle-slots --ctx-checkpoints 4 \
+    -ctk "${KV:-f16}" -ctv "${KV:-f16}" --cache-ram 0 --no-cache-idle-slots --ctx-checkpoints 2 \
     "${spec[@]}" "$@"
