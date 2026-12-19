@@ -5,6 +5,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 
 
 def find_gpu():
@@ -22,7 +23,9 @@ def find_gpu():
 
 GPU = find_gpu()
 MAX_SERVER_MIB = 14400
-MIN_FREE_GPU_MIB = 768
+LOW_FREE_GPU_MIB = 704
+LOW_GPU_SECONDS = 1.0
+MIN_FREE_GPU_MIB = 640
 MIN_AVAILABLE_RAM_MIB = 1536
 
 
@@ -50,6 +53,7 @@ def server_memory(pid):
 
 def sample(server, stop, record):
     total = gpu("vram_total")
+    low_since = None
     while not stop.wait(0.1) and server.poll() is None:
         used, gtt = gpu("vram_used"), gpu("gtt_used")
         resident = server_memory(server.pid)
@@ -61,9 +65,24 @@ def sample(server, stop, record):
         record["peak_swap_mib"] = max(record["peak_swap_mib"], swap)
         server_mib = resident or used - record["idle_gpu_mib"]
         free_gpu = round(total - used, 1)
-        if server_mib > MAX_SERVER_MIB or free_gpu < MIN_FREE_GPU_MIB or ram < MIN_AVAILABLE_RAM_MIB:
+        reason = None
+        if server_mib > MAX_SERVER_MIB:
+            reason = "server VRAM limit exceeded"
+        elif ram < MIN_AVAILABLE_RAM_MIB:
+            reason = "low available system RAM"
+        elif free_gpu < MIN_FREE_GPU_MIB:
+            reason = "critically low free VRAM"
+        elif free_gpu < LOW_FREE_GPU_MIB:
+            now = time.monotonic()
+            if low_since is None:
+                low_since = now
+            elif now - low_since >= LOW_GPU_SECONDS:
+                reason = f"free VRAM below {LOW_FREE_GPU_MIB} MiB for {LOW_GPU_SECONDS:g}s"
+        else:
+            low_since = None
+        if reason:
             record["guard"] = (
-                f"Memory guard stopping server. Server VRAM {server_mib} MiB (max {MAX_SERVER_MIB}), "
+                f"Memory guard stopping server ({reason}). Server VRAM {server_mib} MiB (max {MAX_SERVER_MIB}), "
                 f"free VRAM {free_gpu} MiB (min {MIN_FREE_GPU_MIB}), "
                 f"available RAM {ram} MiB (min {MIN_AVAILABLE_RAM_MIB})"
             )

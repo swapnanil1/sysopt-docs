@@ -64,7 +64,7 @@ The [launcher](start-qwen4.sh) calculates placement before starting the server. 
 
 ## Memory guard
 
-The [monitor](memory_guard.py) samples every 100 ms. It requests shutdown if the server exceeds **14,400 MiB**, total free VRAM drops below **768 MiB**, or available system RAM drops below **1,536 MiB**. It uses DRM resident memory per client and falls back to the increase in card use when process counters are unavailable. This is a sampled safeguard. A spike can cross the threshold before shutdown.
+The [monitor](memory_guard.py) samples every 100 ms. It requests shutdown on the first sample above **14,400 MiB** of server VRAM, below **1,536 MiB** of available system RAM or below **640 MiB** of free VRAM across the card. Free VRAM below **704 MiB** also triggers shutdown after **one continuous second**. Recovery to 704 MiB resets the timer. This December 19 change replaces the immediate 768 MiB cutoff used for the balanced benchmarks. It uses DRM resident memory per client and falls back to the increase in card use when process counters are unavailable. This is a sampled safeguard. A spike can cross the threshold before shutdown.
 
 The previous 18-block 64K MTP run peaked at 15,455 MiB across the whole GPU, leaving 849 MiB free. Available RAM reached a minimum of 3,018 MiB. System swap usage rose by 416 MiB. A larger desktop workload can change those margins. GTT measures GPU-accessible system memory and has different accounting from Windows shared GPU memory.
 
