@@ -26,7 +26,9 @@ MAX_SERVER_MIB = 14400
 LOW_FREE_GPU_MIB = 704
 LOW_GPU_SECONDS = 1.0
 MIN_FREE_GPU_MIB = 640
-MIN_AVAILABLE_RAM_MIB = 1536
+LOW_RAM_MIB = 1280
+LOW_RAM_SECONDS = 2.0
+MIN_AVAILABLE_RAM_MIB = 1024
 
 
 def gpu(counter):
@@ -53,7 +55,7 @@ def server_memory(pid):
 
 def sample(server, stop, record):
     total = gpu("vram_total")
-    low_since = None
+    low_gpu_since = low_ram_since = None
     while not stop.wait(0.1) and server.poll() is None:
         used, gtt = gpu("vram_used"), gpu("gtt_used")
         resident = server_memory(server.pid)
@@ -65,6 +67,16 @@ def sample(server, stop, record):
         record["peak_swap_mib"] = max(record["peak_swap_mib"], swap)
         server_mib = resident or used - record["idle_gpu_mib"]
         free_gpu = round(total - used, 1)
+        now = time.monotonic()
+        if ram >= LOW_RAM_MIB:
+            low_ram_since = None
+        elif low_ram_since is None:
+            low_ram_since = now
+        if free_gpu >= LOW_FREE_GPU_MIB:
+            low_gpu_since = None
+        elif low_gpu_since is None:
+            low_gpu_since = now
+
         reason = None
         if server_mib > MAX_SERVER_MIB:
             reason = "server VRAM limit exceeded"
@@ -72,14 +84,10 @@ def sample(server, stop, record):
             reason = "low available system RAM"
         elif free_gpu < MIN_FREE_GPU_MIB:
             reason = "critically low free VRAM"
-        elif free_gpu < LOW_FREE_GPU_MIB:
-            now = time.monotonic()
-            if low_since is None:
-                low_since = now
-            elif now - low_since >= LOW_GPU_SECONDS:
-                reason = f"free VRAM below {LOW_FREE_GPU_MIB} MiB for {LOW_GPU_SECONDS:g}s"
-        else:
-            low_since = None
+        elif low_gpu_since is not None and now - low_gpu_since >= LOW_GPU_SECONDS:
+            reason = f"free VRAM below {LOW_FREE_GPU_MIB} MiB for {LOW_GPU_SECONDS:g}s"
+        elif low_ram_since is not None and now - low_ram_since >= LOW_RAM_SECONDS:
+            reason = f"available RAM below {LOW_RAM_MIB} MiB for {LOW_RAM_SECONDS:g}s"
         if reason:
             record["guard"] = (
                 f"Memory guard stopping server ({reason}). Server VRAM {server_mib} MiB (max {MAX_SERVER_MIB}), "
