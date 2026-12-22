@@ -55,4 +55,4 @@ journalctl -b -k --no-pager | grep -iE "invalid for parameter|Unknown kernel com
 
 To remove a switch later: `sudo rpm-ostree kargs --delete-if-present=mitigations=off`, reboot.
 
-What each switch costs in detail: [Arch notes §7](../arch/99-notes.md#7-kernel--cmdline). Bazzite specifics: [notes §7](./99-notes.md#7-kargs).
+[Arch UKI command line](../arch/02-boot.md#command-line). Bazzite specifics: [notes §7](./99-notes.md#7-kargs).
