@@ -22,10 +22,11 @@ def find_gpu():
 
 
 GPU = find_gpu()
-MAX_SERVER_MIB = 14400
-LOW_FREE_GPU_MIB = 704
-LOW_GPU_SECONDS = 1.0
-MIN_FREE_GPU_MIB = 640
+MAX_SERVER_MIB = 15000
+WARN_FREE_GPU_MIB = 640
+LOW_FREE_GPU_MIB = 512
+LOW_GPU_SECONDS = 4.0
+MIN_FREE_GPU_MIB = 384
 LOW_RAM_MIB = 1280
 LOW_RAM_SECONDS = 2.0
 MIN_AVAILABLE_RAM_MIB = 1024
@@ -56,6 +57,7 @@ def server_memory(pid):
 def sample(server, stop, record):
     total = gpu("vram_total")
     low_gpu_since = low_ram_since = None
+    warned = False
     while not stop.wait(0.1) and server.poll() is None:
         used, gtt = gpu("vram_used"), gpu("gtt_used")
         resident = server_memory(server.pid)
@@ -96,6 +98,12 @@ def sample(server, stop, record):
             )
             server.terminate()
             return
+        if free_gpu < WARN_FREE_GPU_MIB and not warned:
+            print(f"Memory guard warning: {free_gpu} MiB free VRAM. "
+                  "Close GPU-heavy apps to avoid shutdown.", file=sys.stderr, flush=True)
+            warned = True
+        elif free_gpu >= WARN_FREE_GPU_MIB:
+            warned = False
 
 
 def main():

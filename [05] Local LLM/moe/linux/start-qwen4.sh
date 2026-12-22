@@ -28,17 +28,36 @@ case "$context" in
     65536) cpu_layers=17 ;;
     *) cpu_layers=17 ;;
 esac
-spec=()
-if [[ ${MTP:-1} == 1 ]]; then
-    cpu_layers=$((cpu_layers + 2))
-    spec=(--spec-type draft-mtp --spec-draft-n-max 2)
+# Keep shorter contexts and the historical benchmark on the smaller microbatch.
+profile=${QWEN_PROFILE:-}
+if [[ -z $profile ]]; then
+    profile=balanced
+    if [[ $context == 65536 && ${MTP:-1} == 1 && ${QWEN_BENCHMARK:-0} != 1 ]]; then
+        profile=performance
+    fi
 fi
 batch=${BATCH:-2048}
 if [[ ! $batch =~ ^[1-9][0-9]*$ ]]; then
     echo "BATCH must be a positive integer" >&2
     exit 2
 fi
-ubatch=${UBATCH:-$((batch < 1536 ? batch : 1536))}
+case $profile in
+    performance) cpu_layers=$((cpu_layers - 1)); depth=3; ubatch=$batch ;;
+    wide) depth=3; ubatch=$batch ;;
+    balanced) depth=2; ubatch=$((batch < 1536 ? batch : 1536)) ;;
+    *) echo "Choose QWEN_PROFILE=performance, wide or balanced" >&2; exit 2 ;;
+esac
+ubatch=${UBATCH:-$ubatch}
+spec=()
+if [[ ${MTP:-1} == 1 ]]; then
+    depth=${MTP_DEPTH:-$depth}
+    if [[ ! $depth =~ ^[1-3]$ ]]; then
+        echo "MTP_DEPTH must be 1, 2 or 3" >&2
+        exit 2
+    fi
+    cpu_layers=$((cpu_layers + 2))
+    spec=(--spec-type draft-mtp --spec-draft-n-max "$depth")
+fi
 # The benchmark runs the same monitor itself to record peaks in JSON.
 guard=(python3 -B "$root/memory_guard.py")
 if [[ ${QWEN_BENCHMARK:-0} == 1 ]]; then

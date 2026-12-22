@@ -4,9 +4,11 @@
 
 On December 17, 2026 the test system ran Arch Linux with a CachyOS kernel, i3/Xorg, ROCm 10.2, an RX 9070 with 16,304 MiB usable VRAM, a Ryzen 5 3600, 16 GB system RAM, zram and NVMe storage. The weights were Unsloth UD-IQ4_XS with the updated MTP head. llama.cpp was b13414, commit `ce8635e3eeda898d63529232e5c8da116b92b875`.
 
-## Balanced default measured December 18
+The [current defaults](#default-parameters) use MTP depth 3. The measurements below predate that change.
 
-The default keeps 65,536 tokens, MTP depth 2, FP16 and a 2,048-token batch. Moving one more block of routed experts to the CPU shifted 416 MiB of weights from VRAM to host RAM. Reducing the microbatch to 1,536 cut the reported ROCm compute buffer from 668 to 561 MiB. The other presets also move one more block to the CPU because their prior measured peaks exceeded the new server guard.
+## Balanced profile measured December 18
+
+The balanced profile uses 65,536 tokens, MTP depth 2, FP16 and a 2,048-token batch. Moving one more block of routed experts to the CPU shifted 416 MiB of weights from VRAM to host RAM. Reducing the microbatch to 1,536 cut the reported ROCm compute buffer from 668 to 561 MiB.
 
 | 64K + MTP | CPU blocks | Microbatch | Prefill tok/s | Decode tok/s | Deep task s | Peak server MiB |
 |---|---:|---:|---:|---:|---:|---:|
@@ -43,28 +45,28 @@ The earlier Windows trials used IQ3_XXS and b12973. The different model, runtime
 | 2,560 | 2,144 | 29.79 | 15,087 |
 | 3,072 | Guard stopped the server | — | 15,257 |
 
-The 2,560 run saved 0.38 seconds and left only 113 MiB below the former 15,200 MiB guard threshold. These profiles exceed the new guard limit. In earlier 64K runs without MTP, memory mapping all weights with 512-token batches took 99.00 seconds. Loading the CPU experts in RAM and raising both batches to 2,048 reduced that to 33.57 seconds. Both settings changed between those runs.
+The 2,560 run saved 0.38 seconds and left only 113 MiB below the former 15,200 MiB guard threshold. Both larger batches exceeded the current 15,000 MiB server limit. In earlier 64K runs without MTP, memory mapping all weights with 512-token batches took 99.00 seconds. Loading the CPU experts in RAM and raising both batches to 2,048 reduced that to 33.57 seconds. Both settings changed between those runs.
 
 ## Default parameters
 
-The [launcher](start-qwen4.sh) calculates placement before starting the server. Setting `MTP=0` removes the draft flags and reduces the number of CPU expert blocks by two. An explicit `CPU_MOE_LAYERS` overrides the final count.
+The [launcher](start-qwen4.sh) calculates placement before starting the server. With no profile override, `MTP=0` disables drafting and selects 17 CPU blocks at 64K. Shorter contexts use the balanced profile by default. An explicit `CPU_MOE_LAYERS` overrides the final count.
 
 | Setting | Default and purpose |
 |---|---|
 | Build | [Release, -O3, gfx1201, native CPU, HIP graphs](build.sh). Vulkan disabled. |
 | Model | IQ4_XS, no vision projector, offline operation, local UI. The old second shard uses `--ple`. |
-| GPU | `--device ROCm0 --fit off -ngl 99 --n-cpu-moe 19`. Keep attention and shared experts on the GPU. The routed experts from the first 19 of 40 main blocks use host memory. |
-| Loading | `--load-mode none --lazy-mode on -ot per_layer_token_embd=CPU`. This build maps the 10.73 GiB embedding table on demand and keeps 8,237 MiB of weights in ROCm host memory. |
+| GPU | `--device ROCm0 --fit off -ngl 99 --n-cpu-moe 18`. Keep attention and shared experts on the GPU. The routed experts from the first 18 of 40 main blocks use host memory. |
+| Loading | `--load-mode none --lazy-mode on -ot per_layer_token_embd=CPU`. This build maps the 10.73 GiB embedding table on demand. |
 | Context | `-c 65536 -np 1 -ctk f16 -ctv f16 -fa auto`. FP16 caches, one slot. Automatic selection disabled the unsupported Flash Attention operation over K/V rows. |
-| Batching | `-b 2048 -ub 1536 -t 6 -tb 6`. `UBATCH` defaults to the smaller of `BATCH` and 1,536. |
-| MTP | `--spec-type draft-mtp --spec-draft-n-max 2`. The main GGUF contains the head. |
+| Batching | `-b 2048 -ub 2048 -t 6 -tb 6`. `UBATCH` follows `BATCH` on performance and wide. Balanced caps the default at 1,536. |
+| MTP | `--spec-type draft-mtp --spec-draft-n-max 3`. The main GGUF contains the head. |
 | Prompt history | `--cache-ram 0 --no-cache-idle-slots --ctx-checkpoints 2`. Keep up to two checkpoints per slot with the extra host prompt cache disabled. The December 18 benchmarks used four. |
 | Sampling | `--min-p 0`. The coding trial sets its own temperature. |
 | Local endpoint | `--host 127.0.0.1 --port 18081 --cors-origins localhost --alias qwen4-35b`. |
 
 ## Memory guard
 
-The [monitor](memory_guard.py) samples every 100 ms. It requests shutdown on the first sample above **14,400 MiB** of server VRAM, below **1,024 MiB** of available system RAM or below **640 MiB** of free VRAM across the card. Free VRAM below **704 MiB** also triggers shutdown after **one continuous second**. Available system RAM below **1,280 MiB** triggers shutdown after **two continuous seconds**. Each timer resets independently upon recovery to its threshold. These December 19 changes replace the immediate 768 MiB VRAM and 1,536 MiB RAM cutoffs used for the balanced benchmarks. Restart the launcher to load a changed guard. It uses DRM resident memory per client and falls back to the increase in card use when process counters are unavailable. This is a sampled safeguard. A spike can cross the threshold before shutdown.
+The [monitor](memory_guard.py) samples every 100 ms. It requests shutdown on the first sample above **15,000 MiB** of server VRAM, below **1,024 MiB** of available system RAM or below **384 MiB** of free VRAM across the card. It warns once per dip below **640 MiB** and requests shutdown after **four continuous seconds** below **512 MiB**. Available system RAM below **1,280 MiB** triggers shutdown after **two continuous seconds**. Each timer resets independently upon recovery to its threshold. These thresholds replace the immediate 768 MiB VRAM and 1,536 MiB RAM cutoffs used for the balanced benchmarks. Restart the launcher to load a changed guard. It uses DRM resident memory per client and falls back to the increase in card use when process counters are unavailable. This is a sampled safeguard. A spike can cross the threshold before shutdown.
 
 The previous 18-block 64K MTP run peaked at 15,455 MiB across the whole GPU, leaving 849 MiB free. Available RAM reached a minimum of 3,018 MiB. System swap usage rose by 416 MiB. A larger desktop workload can change those margins. GTT measures GPU-accessible system memory and has different accounting from Windows shared GPU memory.
 
@@ -78,7 +80,7 @@ The first build also fetched an embedded UI. After disabling that download, we r
 
 Only the 64K MTP preset was re-benchmarked with the balanced settings. The other commands use the revised placement rules.
 
-With port 18081 free, run these from `~/llms`. The benchmark takes a label, context and **final** CPU expert count. It enables MTP only when given `--mtp`, independently of the interactive launcher default.
+With port 18081 free, run these from `~/llms`. The benchmark takes a label, context and **final** CPU expert count. It enables MTP only when given `--mtp`, independently of the interactive launcher default. The runner defaults to balanced. Use the [daily test command](README.md#4-test-the-installation) for depth 3 and the larger microbatch.
 
 ```bash
 python3 -B llamacpp/benchmark.py c32 32768 15 --coding
