@@ -4,7 +4,7 @@
 
 ## Qwen4 on this machine
 
-Start the [64K Qwen4 server](../moe/linux/README.md#3-start-and-verify). In Code OSS, enable the bundled GitHub Copilot Chat extension for Custom Endpoint. Add this provider to the array in the active profile's `chatLanguageModels.json` using Chat → Manage Language Models. Keep existing providers. For an empty file use the full array below.
+Start the [64K Qwen4 server](../moe/linux/README.md#daily-use). In Code OSS, enable the bundled GitHub Copilot Chat extension for Custom Endpoint. Add this provider to the array in the active profile's `chatLanguageModels.json` using Chat → Manage Language Models. Keep existing providers. For an empty file use the full array below.
 
 ```json
 [
@@ -63,7 +63,7 @@ curl --connect-timeout 5 -fsS http://192.168.1.50:18080/v1/models
 
 Wait for health `ok` and verify the alias. Do not put `0.0.0.0` in a request URL: it is a listening address. Loopback health checks on the server remain useful, but the model is hosted across the trusted LAN. No router port forwarding is part of this setup.
 
-A Windows client can connect directly to the Linux server. For Qwen4 running on the same host as Code OSS, use `http://127.0.0.1:18081/v1/chat/completions` and model ID `qwen4-35b`. Set `contextWindow` to the active server context and choose a smaller `maxOutputTokens` so the prompt and reply both fit. Check the active context on [Linux](../moe/linux/README.md#3-start-and-verify) or [Windows](../moe/windows/README.md#daily-use-and-tuning).
+A Windows client can connect directly to the Linux server. For Qwen4 running on the same host as Code OSS, use `http://127.0.0.1:18081/v1/chat/completions` and model ID `qwen4-35b`. Set `contextWindow` to the active server context and choose a smaller `maxOutputTokens` so the prompt and reply both fit. Check the active context on [Linux](../moe/linux/README.md#daily-use) or [Windows](../moe/windows/README.md#daily-use-and-tuning).
 
 ## 2. Add the custom endpoint
 

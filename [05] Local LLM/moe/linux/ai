@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Manage only the guarded server started by this installation."""
+import fcntl, hashlib, json, os, select, signal, socket, subprocess, sys, time
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[1]
+engine=root/'runtime/llama.cpp'
+var=root/'.local'
+log=var/'logs/server.log'
+state=var/'server.json'
+guard=engine/'memory_guard.py'
+env=os.environ
+port=18081
+
+def occupied():
+    with socket.socket() as s:
+        return s.connect_ex(('127.0.0.1',port))==0
+
+def command():
+    cfg=json.loads((root/'config/server.json').read_text())
+    folder=Path(env.get('MODEL_DIR',root/'models'/cfg['model']))
+    first=folder/'Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf'
+    second=folder/first.name.replace('00001-of','00002-of')
+    extra=[]
+    if not second.exists():
+        second=folder/second.name.replace('IQ4_XS','IQ3_XXS')
+        extra=['--ple',str(second)]
+    server=Path(env.get('LLAMA_SERVER',engine/'bin/llama-server'))
+    for file in (server,guard,engine/'ui/index.html',first,second):
+        if not file.is_file() or not file.stat().st_size:raise ValueError(f'Missing {file}')
+    adapter=cfg.get('adapter')
+    if adapter=='auto':
+        profile=root/'config/harness.json'
+        adapter=json.loads(profile.read_text()).get('adapter') if profile.exists() else None
+    lora=env.get('QWEN_LORA','1' if adapter else '0')
+    if lora not in ('0','1'):raise ValueError('QWEN_LORA must be 0 or 1')
+    if lora=='1':
+        if not adapter:raise ValueError('No adapter configured')
+        name=adapter['file']
+        file=folder/'adapters'/name
+        if Path(name).name!=name or file.is_symlink() or not file.is_file():
+            raise ValueError('Missing adapter or invalid path')
+        digest=hashlib.sha256()
+        with file.open('rb') as stream:
+            for block in iter(lambda:stream.read(1048576),b''):digest.update(block)
+        if digest.hexdigest()!=adapter['sha256']:
+            raise ValueError('Invalid adapter or SHA-256')
+        extra+=['--lora',str(file)]
+    context=int(env.get('CONTEXT',cfg['context']))
+    batch=int(env.get('BATCH',cfg['batch']))
+    threads=str(env.get('THREADS',cfg['threads']))
+    kv=env.get('KV',cfg['kv_cache'])
+    mtp=env.get('MTP','1')=='1'
+    profile=env.get('QWEN_PROFILE','performance' if context==65536 and mtp else 'balanced')
+    if profile not in ('balanced','wide','performance','original'):raise ValueError('Unknown QWEN_PROFILE')
+    layers=cfg['cpu_moe_layers']+int(profile in ('balanced','wide'))-{32768:2,49152:1}.get(context,0)
+    if not mtp:layers-=2
+    depth=int(env.get('MTP_DEPTH',2 if profile in ('balanced','original') else cfg['mtp_depth']))
+    ub=int(env.get('UBATCH',min(batch,1536 if profile=='balanced' else cfg['ubatch'])))
+    if not (0<ub<=batch and 1<=depth<=3 and context>0):raise ValueError('Invalid batch, MTP depth or context')
+    if mtp:extra+=['--spec-type','draft-mtp','--spec-draft-n-max',str(depth)]
+    env.update(TMPDIR=str(var/'tmp'),XDG_CACHE_HOME=str(var/'cache'),LLAMA_CACHE=str(var/'cache/llama'),
+               LD_LIBRARY_PATH=str(engine/'bin')+(':'+env['LD_LIBRARY_PATH'] if env.get('LD_LIBRARY_PATH') else ''))
+    args=[str(server),'-m',str(first),*extra,'--no-mmproj','--offline','--path',str(engine/'ui'),
+          '--host','127.0.0.1','--port',str(port),'--cors-origins','localhost','--alias','qwen4-35b',
+          '--device',env.get('DEVICE','ROCm0'),'--load-mode',env.get('LOAD_MODE','none'),'--lazy-mode','on',
+          '-ot','per_layer_token_embd=CPU','--fit','off','-ngl','99','--n-cpu-moe',env.get('CPU_MOE_LAYERS',str(layers)),
+          '-np','1','-c',str(context),'-b',str(batch),'-ub',str(ub),'--min-p','0','-t',threads,
+          '-tb',env.get('BATCH_THREADS',threads),'-fa','auto','-ctk',kv,'-ctv',kv,'--cache-ram','0',
+          '--no-cache-idle-slots','--ctx-checkpoints',str(4 if profile=='original' else cfg['checkpoints'])]
+    return args
+
+def owner():
+    if not state.exists():return None
+    saved=json.loads(state.read_text())
+    pid=saved['pid']
+    proc=Path('/proc')/str(pid)
+    try:
+        fd=os.pidfd_open(pid)
+        if (proc.stat().st_uid==os.getuid() and (proc/'stat').read_text().split()[21]==saved['start']
+            and (proc/'cmdline').read_bytes().split(b'\0')[2:3]==[os.fsencode(guard)]):
+            return fd,saved
+    except (FileNotFoundError,ProcessLookupError):pass
+    return None
+
+def main():
+    os.umask(0o077)
+    op=sys.argv[1] if len(sys.argv)>1 else 'start'
+    if op in ('--help','help','-h'):
+        print('ai [start|stop|restart|status|logs|check|run]   run stays in the foreground')
+        return
+    if op=='logs':os.execlp('tail','tail','-n','40','-F',str(log))
+    if op=='run':
+        args=command()
+        if '--lora' in args and any(a.split('=')[0] in ('--lora','--lora-scaled') for a in sys.argv[2:]):
+            raise ValueError('Set QWEN_LORA=0 before passing an explicit adapter.')
+        args+=sys.argv[2:]
+        args=[sys.executable,'-B',str(guard),*args]
+        os.execv(args[0],args)
+    if len(sys.argv)>2 or op not in ('start','stop','restart','status','check'):raise ValueError('See ai --help')
+    setup=(var/'setup.lock').open('a')
+    fcntl.flock(setup,fcntl.LOCK_SH|fcntl.LOCK_NB)
+    if op=='check':
+        args=command()
+        subprocess.run([sys.executable,'-B',guard,'--check'],check=True)
+        subprocess.run([args[0],'--version'],check=True)
+        print('Runtime and model files present. Use install-llm.sh --check for full SHA-256 verification.')
+        return
+    lock=(var/'server.lock').open('a')
+    fcntl.flock(lock,fcntl.LOCK_EX)
+    owned=owner()
+    if owned and op in ('stop','restart'):
+        fd,_=owned
+        signal.pidfd_send_signal(fd,signal.SIGTERM)
+        poll=select.poll()
+        poll.register(fd,select.POLLIN)
+        if not poll.poll(30000):raise ValueError('Still stopping. See ai logs.')
+        state.unlink()
+        print('Managed server stopped.')
+        if op=='stop':return
+    elif owned:
+        print('Listening' if occupied() else 'Starting',owned[1]['profile'])
+        return
+    elif op in ('stop','status'):
+        print('Port 18081 in use by an unmanaged process. Left alone.' if occupied() else 'Stopped')
+        return
+    if occupied():raise ValueError('Port 18081 already in use. Left the existing server alone.')
+    args=command()
+    value=lambda flag:args[args.index(flag)+1]
+    profile=(f"{value('--alias')} · {value('-c')} tokens · {value('--n-cpu-moe')} CPU expert layers"
+             f" · MTP {value('--spec-draft-n-max') if '--spec-draft-n-max' in args else 'off'}"
+             f" · KV {value('-ctk')} · LoRA {'on' if '--lora' in args else 'off'}")
+    with log.open('ab') as stream:
+        child=subprocess.Popen([sys.executable,'-B',guard,*args],cwd=engine,start_new_session=True,
+                               stdin=subprocess.DEVNULL,stdout=stream,stderr=stream)
+    try:
+        start=Path(f'/proc/{child.pid}/stat').read_text().split()[21]
+        state.write_text(json.dumps(dict(pid=child.pid,start=start,profile=profile)))
+    except BaseException:
+        child.terminate()
+        raise
+    time.sleep(.4)
+    if child.poll() is not None:raise ValueError('Startup failed. See ai logs.')
+    print('Starting on http://127.0.0.1:18081 · ai logs for progress · ai stop to exit')
+
+if __name__=='__main__':
+    try:main()
+    except (OSError,ValueError,KeyError,subprocess.CalledProcessError) as error:sys.exit(f'ai: {error}')

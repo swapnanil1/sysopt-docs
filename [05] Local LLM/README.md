@@ -1,8 +1,8 @@
 # Local LLM: server and clients
 
-| Model | Weights and measurements | Setup |
+| Model | Weights | Setup |
 |---|---|---|
-| Qwen4-35B-A3B MoE | [Model and GGUF shards](moe/README.md) | [Linux fresh install, 64K + MTP](moe/linux/README.md) · [RX 9070 results](moe/linux/tuning.md) · [Windows ROCm](moe/windows/README.md) |
+| Qwen4-35B-A3B MoE | [Model and GGUF shards](moe/README.md) | [Linux fresh install, 64K + MTP](moe/linux/README.md) · [Windows ROCm](moe/windows/README.md) |
 | Swift 1.5 / Qwen3.8-27B dense | [Dense model and benchmark reference](dense/README.md) | [Linux Swift server](linux/README.md) |
 
 The Swift server can serve a trusted LAN. The Qwen4 launchers bind to loopback for editors on the same machine.

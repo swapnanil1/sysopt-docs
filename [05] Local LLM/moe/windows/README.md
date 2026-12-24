@@ -1,6 +1,6 @@
 # Install Qwen4 on Windows with ROCm 10.2
 
-[Local LLM overview](../../README.md) · [Model and weights](../README.md) · [Windows tuning and results](tuning.md)
+[Local LLM overview](../../README.md) · [Model and weights](../README.md)
 
 Follow the steps in order for a fresh Windows install. If Qwen4 is already installed, go to [Start and verify](#4-start-and-verify).
 
@@ -25,7 +25,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File '.\[05] Local LLM\
 
 The execution policy applies to this PowerShell process. If PowerShell reports the script was downloaded and is unsigned, review the [installer script](install-rocm.ps1), then run `Unblock-File -LiteralPath '.\[05] Local LLM\moe\windows\install-rocm.ps1'` on your trusted copy before retrying.
 
-Allow time for the SDK download and first build. A successful run prints the llama.cpp version and lists `ROCm0: AMD Radeon RX 9070` on the reference machine. It compiles the `b12973` Git tag in Release mode, verifies `-O3` and `--offload-arch=gfx1201`, and installs the server, benchmark tool, and browser assets in `C:\llm\llamacpp\bin-rocm`. [llama.cpp b12973](https://github.com/ggml-org/llama.cpp/releases/tag/b12973)
+Allow time for the SDK download and first build. A successful run prints the llama.cpp version and lists `ROCm0: AMD Radeon RX 9070` on the reference machine. It compiles the `b12973` Git tag in Release mode, verifies `-O3` and `--offload-arch=gfx1201`, and installs the server and browser assets in `C:\llm\llamacpp\bin-rocm`. [llama.cpp b12973](https://github.com/ggml-org/llama.cpp/releases/tag/b12973)
 
 ### If your hardware or paths differ
 
@@ -63,7 +63,7 @@ Expect health status `ok` and model ID `qwen4-35b`. HTTP 503 during startup mean
 ## Daily use and tuning
 
 - Start with `start-qwen4.cmd` and stop with **Ctrl+C** in its console. The browser and API share that process. For an editor on the same machine, use API base `http://127.0.0.1:18081/v1` and model ID `qwen4-35b`. [Editor endpoint and context settings](../../README.md#service-addresses)
-- A fresh install starts with `CONTEXT=4096` and `CPU_MOE_LAYERS=10`. Edit those lines in the installed launcher and restart to test a change. In a launcher that spells out the flags, edit `-c` and `--n-cpu-moe`. Save a copy of the working launcher first. The 48K result was measured on one RX 9070 setup after tuning. [MoE measurements and rollback](tuning.md#rx-9070-trial-results)
+- A fresh install starts with `CONTEXT=4096` and `CPU_MOE_LAYERS=10`. Edit those lines in the installed launcher and restart to test a change. In a launcher that spells out the flags, edit `-c` and `--n-cpu-moe`. Save a copy of the working launcher first.
 - Rerun the installer when changing the compile settings. It saves a timestamped copy of any existing `start-qwen4.cmd` before writing the new one. Copy across your tested model settings if you want to keep them.
 
 To check the context to enter in your editor, run this while the server is up:

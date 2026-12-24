@@ -1,0 +1,12 @@
+{
+  "model": "Qwen4-35B-A3B",
+  "context": 65536,
+  "cpu_moe_layers": 18,
+  "mtp_depth": 3,
+  "batch": 2048,
+  "ubatch": 2048,
+  "threads": 6,
+  "kv_cache": "f16",
+  "checkpoints": 2,
+  "adapter": "auto"
+}

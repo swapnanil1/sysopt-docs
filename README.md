@@ -88,7 +88,7 @@ Specific configuration files and profiles tailored for particular hardware compo
 
 ## 4. Local LLM
 
-For the RX 9070, follow the [Qwen4 Linux fresh install](./%5B05%5D%20Local%20LLM/moe/linux/README.md) for IQ4_XS, 64K context and MTP. The [Linux results](./%5B05%5D%20Local%20LLM/moe/linux/tuning.md) include memory use and launch settings.
+On Arch or CachyOS with an RX 9070, run [`./install-llm.sh`](install-llm.sh) from this checkout and start `ai` in a new Bash terminal. See the [Qwen4 Linux fresh install](./%5B05%5D%20Local%20LLM/moe/linux/README.md) for IQ4_XS, 64K context and MTP.
 
 The [Local LLM overview](./%5B05%5D%20Local%20LLM/README.md) also covers Windows Qwen4, the Swift dense server and editor setup.
 

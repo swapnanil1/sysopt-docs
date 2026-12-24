@@ -149,7 +149,7 @@ if (!$hipFlags -or $hipFlags.Line -notmatch '(?:^|\s)-O3(?:\s|$)' -or
     throw "The generated HIP flags do not show -O3 and --offload-arch=$GpuTarget."
 }
 Write-Host $hipFlags.Line.Trim()
-Invoke-Checked $cmake @('--build', $build, '--config', 'Release', '--parallel', "$Jobs", '--target', 'llama-server', 'llama-bench')
+Invoke-Checked $cmake @('--build', $build, '--config', 'Release', '--parallel', "$Jobs", '--target', 'llama-server')
 
 $uiArchiveName = "llama-$BuildTag-ui.tar.gz"
 $uiArchive = Get-ReleaseArchive "https://github.com/ggml-org/llama.cpp/releases/download/$BuildTag/$uiArchiveName" $uiArchiveName

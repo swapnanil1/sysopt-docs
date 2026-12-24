@@ -22,7 +22,7 @@ curl -fsS http://127.0.0.1:18080/v1/models
 
 Expect `0.0.0.0:18080`, health status `ok`, and model ID `swift-qwen`. A server bound only to `127.0.0.1` cannot accept remote clients. Wait for model loading to finish before testing inference.
 
-The local Qwen4 launchers for [Windows](../moe/windows/README.md#4-start-and-verify) and [Linux](../moe/linux/README.md#3-start-and-verify) bind to `127.0.0.1:18081` with alias `qwen4-35b`. Check `http://127.0.0.1:18081/health` on the same host. For an editor, use the active context size after tuning.
+The local Qwen4 launchers for [Windows](../moe/windows/README.md#4-start-and-verify) and [Linux](../moe/linux/README.md#daily-use) bind to `127.0.0.1:18081` with alias `qwen4-35b`. Check `http://127.0.0.1:18081/health` on the same host. For an editor, use the active context size after tuning.
 
 ## 2. Find the server address
 

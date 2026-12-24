@@ -4,14 +4,14 @@
 
 About three billion parameters activate per token. All expert weights and the separate n-gram embedding table still need to be accessible. Keep both shards on an SSD.
 
-| System | Tested setup | Results |
-|---|---|---|
-| [Linux with ROCm](linux/README.md) | IQ4_XS, b13414, 64K with MTP by default | [RX 9070 Linux trials](linux/tuning.md) |
-| [Windows with ROCm](windows/README.md) | IQ3_XXS, b12973, 4K initial launch, 48K tuned | [RX 9070 Windows trials](windows/tuning.md) |
+| System | Default configuration |
+|---|---|
+| [Linux with ROCm](linux/README.md) | IQ4_XS, b13414, 64K with MTP |
+| [Windows with ROCm](windows/README.md) | IQ3_XXS, b12973, 4K at first launch |
 
 ## Linux IQ4_XS
 
-The [Linux installer](linux/setup.sh) downloads both [pinned Unsloth shards](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ4_XS) into `~/llms/models/Qwen4/` and checks their SHA-256 hashes. You can restore these files before setup to avoid downloading them.
+The [Linux installer](linux/setup.sh) downloads both [pinned Unsloth shards](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ4_XS) into `~/llms/models/Qwen4-35B-A3B/` and checks their SHA-256 hashes. You can restore these files before setup to avoid downloading them.
 
 | Filename | Size | Contents |
 |---|---:|---|
