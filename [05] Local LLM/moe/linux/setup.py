@@ -22,14 +22,21 @@ def run(*cmd,**kwargs):
 
 def release(latest):
     if not latest:return pinned
-    data=json.loads(subprocess.check_output([*curl,'https://api.github.com/repos/ggml-org/llama.cpp/releases/latest']))
-    tag=data['tag_name']
-    if not re.fullmatch(r'b[0-9]+',tag):raise ValueError('Unexpected release name')
-    for asset in data['assets']:
-        digest=asset.get('digest') or ''
-        if asset['name']==f'llama-{tag}-ui.tar.gz' and re.fullmatch('sha256:[a-f0-9]{64}',digest):
-            return tag,None,asset['size'],digest[7:]
-    raise ValueError('Latest release lacks a verified UI archive. Use the tested build.')
+    url='https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30'
+    releases=json.loads(subprocess.check_output([*curl,url]))
+    candidates=[]
+    for data in releases:
+        tag=data['tag_name']
+        # Upstream publishes numbered builds as prereleases.
+        if data.get('draft') or not re.fullmatch(r'b[0-9]+',tag):
+            continue
+        for asset in data['assets']:
+            digest=asset.get('digest') or ''
+            if asset['name']==f'llama-{tag}-ui.tar.gz' and re.fullmatch('sha256:[a-f0-9]{64}',digest):
+                candidates.append((tag,None,asset['size'],digest[7:]))
+    if not candidates:
+        raise ValueError('No compatible build with a UI digest in the last 30 releases. Retry without --latest.')
+    return max(candidates,key=lambda version:int(version[0][1:]))
 
 def verify(file,size,digest):
     print('Checking',file,flush=True)
@@ -168,9 +175,13 @@ def main():
     if a.latest and a.offline:parser.error('--latest requires network access')
     missing=[s for s in shards if not shard(model,s[0]).is_file()]
     print('RX 9070 · HIP gfx1201 ·',root,'·', 'latest release' if a.latest else pinned[0])
-    print('Missing weights: %.2f GB'%(sum(s[1] for s in missing)/1e9))
+    if missing:
+        print('Missing weights: %.2f GB'%(sum(s[1] for s in missing)/1e9))
+    else:
+        print('Model weights: Found both GGUF shards')
+        print('Download required: 0.00 GB')
     if a.dry_run:
-        print('Import from',a.source or 'existing weights or Hugging Face')
+        if missing:print('Import from',a.source or 'existing weights or Hugging Face')
         print('Runtime:',engine,'· command:',root/'bin/ai')
         return
     if a.check:
@@ -197,6 +208,8 @@ def main():
     if 'gfx1201' not in subprocess.check_output(['/opt/rocm/bin/rocm_agent_enumerator'],text=True).split():
         raise ValueError('Expected gfx1201')
     run(sys.executable,'-B',here/'memory_guard.py','--check')
+    version=release(a.latest)
+    if a.latest:print('Selected llama.cpp',version[0],flush=True)
     if missing and not (a.source or a.download or a.offline):
         choice=input('1. Download verified weights from Hugging Face\n2. Copy existing weights\nChoice [1]: ').strip()
         if choice=='2':
@@ -217,7 +230,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=var/'tmp') as tmp:
         stage=Path(tmp)/'llama.cpp'
         stage.mkdir()
-        build(stage,release(a.latest),a.offline)
+        build(stage,version,a.offline)
         if not config.exists():shutil.copy2(here/'server.json',config)
         activate(stage)
     shell()

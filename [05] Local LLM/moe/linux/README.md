@@ -46,7 +46,7 @@ Run these options from a checkout. Stop inference before replacing the engine.
 | `--download` · `--import DIR` | Skip the model menu |
 | `--check` | Rehash both installed files and run `ai check` |
 | `--update` | Rebuild the tested release and keep settings |
-| `--latest` | Try the latest GitHub release with a published UI digest. This build has no performance validation |
+| `--latest` | Use the highest numbered b-build with a matching UI archive and SHA-256 digest among the 30 most recent releases, including prereleases. This build has no performance validation |
 | `--rollback` | Swap the installed engine and command with the previous copy |
 | `--offline` | Rebuild with existing packages, pinned source, cached UI and local weights |
 

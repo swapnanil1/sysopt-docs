@@ -2,7 +2,7 @@
 set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 packages=(base-devel cmake ninja git openssl curl python tar gzip diffutils hip-runtime-amd hipblas rocblas rocminfo)
-if [[ " $* " != *" --dry-run "* && " $* " != *" --check "* && " $* " != *" --help "* && " $* " != *" --offline "* ]] && " $* " != *" --rollback "* && command -v pacman >/dev/null; then
+if [[ " $* " != *" --dry-run "* && " $* " != *" --check "* && " $* " != *" --help "* && " $* " != *" --offline "* && " $* " != *" --rollback "* ]] && command -v pacman >/dev/null; then
     if ! pacman -Q "${packages[@]}" >/dev/null 2>&1; then
         printf 'Missing prerequisites. Command: sudo pacman -Syu --needed %s\n' "${packages[*]}"
         read -rp 'Run this system upgrade and install dependencies? [y/N] ' answer
