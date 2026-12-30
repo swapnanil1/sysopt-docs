@@ -87,6 +87,9 @@ class Install(unittest.TestCase):
         self.assertNotIn('--lora',actual)
         self.assertNotIn('--spec-type',args(MTP='0'))
         self.assertIn('1536',args(QWEN_PROFILE='balanced'))
+        longer=args(CONTEXT='81920',DRAFT_UBATCH='512',DRAFT_KV='q8_0')
+        for flag,value in [('-c','81920'),('--n-cpu-moe','18'),('--spec-draft-n-max','3'),('--spec-draft-n-ubatch','512'),('-ctkd','q8_0'),('-ctvd','q8_0')]:
+            self.assertEqual(longer[longer.index(flag)+1],value)
         adapter=self.model/'adapters/test.gguf'
         adapter.parent.mkdir()
         adapter.write_bytes(b'test')

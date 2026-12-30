@@ -51,14 +51,19 @@ def command():
     threads=str(env.get('THREADS',cfg['threads']))
     kv=env.get('KV',cfg['kv_cache'])
     mtp=env.get('MTP','1')=='1'
-    profile=env.get('QWEN_PROFILE','performance' if context==65536 and mtp else 'balanced')
+    profile=env.get('QWEN_PROFILE','performance' if context>=65536 and mtp else 'balanced')
     if profile not in ('balanced','wide','performance','original'):raise ValueError('Unknown QWEN_PROFILE')
     layers=cfg['cpu_moe_layers']+int(profile in ('balanced','wide'))-{32768:2,49152:1}.get(context,0)
     if not mtp:layers-=2
     depth=int(env.get('MTP_DEPTH',2 if profile in ('balanced','original') else cfg['mtp_depth']))
     ub=int(env.get('UBATCH',min(batch,1536 if profile=='balanced' else cfg['ubatch'])))
     if not (0<ub<=batch and 1<=depth<=3 and context>0):raise ValueError('Invalid batch, MTP depth or context')
-    if mtp:extra+=['--spec-type','draft-mtp','--spec-draft-n-max',str(depth)]
+    if mtp:
+        extra+=['--spec-type','draft-mtp','--spec-draft-n-max',str(depth)]
+        draft_ub=env.get('DRAFT_UBATCH',cfg.get('draft_ubatch'))
+        if draft_ub:extra+=['--spec-draft-n-ubatch',str(int(draft_ub))]
+        draft_kv=env.get('DRAFT_KV',cfg.get('draft_kv_cache'))
+        if draft_kv:extra+=['-ctkd',str(draft_kv),'-ctvd',str(draft_kv)]
     env.update(TMPDIR=str(var/'tmp'),XDG_CACHE_HOME=str(var/'cache'),LLAMA_CACHE=str(var/'cache/llama'),
                LD_LIBRARY_PATH=str(engine/'bin')+(':'+env['LD_LIBRARY_PATH'] if env.get('LD_LIBRARY_PATH') else ''))
     args=[str(server),'-m',str(first),*extra,'--no-mmproj','--offline','--path',str(engine/'ui'),
