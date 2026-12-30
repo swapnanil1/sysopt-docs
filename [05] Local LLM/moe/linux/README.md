@@ -12,7 +12,7 @@ Run this from the root of a clone as your regular user. The clone can live anywh
 
 1. Review the printed `sudo pacman -Syu --needed …` command if packages are missing. Confirm to install. Reboot and rerun setup if a kernel upgrade leaves ROCm unavailable.
 2. Choose **1** to download 32.04 GB from Unsloth or **2** and paste the directory containing both GGUFs. Setup copies imported files and checks the pinned SHA-256 of each shard. It recognizes the older IQ3_XXS second shard. Leave the original files in place until verification finishes.
-3. Setup checks the RX 9070 and ROCm access, builds [llama.cpp b13414](https://github.com/ggml-org/llama.cpp/releases/tag/b13414) with HIP for `gfx1201` and native CPU optimization, and verifies the staged server and UI. Vulkan is disabled.
+3. Setup checks the RX 9070 and ROCm access, resolves the latest **stable (non-prerelease) GitHub release** of llama.cpp (e.g. [v1.2.0](https://github.com/ggml-org/llama.cpp/releases/tag/v1.2.0) → `b13368`, mapped via its `nightly-tag.txt` asset), builds it with HIP for `gfx1201` and native CPU optimization, and verifies the staged server and UI. Vulkan is disabled. Prereleases and drafts are never selected.
 4. Open a new Bash terminal and run `ai`. In the current terminal use `~/llms/bin/ai`. Setup backs up a regular `~/.bashrc` before adding the command directory to PATH. For a linked Bash profile add `export PATH="$HOME/llms/bin:$PATH"` yourself.
 
 There is no automatic model startup. Once installed, the checkout can be moved or removed. From an older installation, stop the old server and run `./install-llm.sh --import "$HOME/llms/models/Qwen4"`. This needs space for a second copy. Existing installations are left in place.
@@ -45,9 +45,12 @@ Run these options from a checkout. Stop inference before replacing the engine.
 | `--dry-run` | Preview the destination and missing weight size |
 | `--download` · `--import DIR` | Skip the model menu |
 | `--check` | Rehash both installed files and run `ai check` |
-| `--update` | Rebuild the tested release and keep settings |
-| `--latest` | Use the highest numbered b-build with a matching UI archive and SHA-256 digest among the 30 most recent releases, including prereleases. This build has no performance validation |
+| `--update` | Check and build the latest stable GitHub release, keeping settings |
 | `--rollback` | Swap the installed engine and command with the previous copy |
-| `--offline` | Rebuild with existing packages, pinned source, cached UI and local weights |
+| `--offline` | Rebuild with existing packages, pinned stable source (`v1.2.0` / `b13368`), cached UI and local weights |
 
 Interrupted downloads resume from `.part`. Inspect a mismatched file and move it aside before retrying. If compilation runs out of RAM use `JOBS=2 ./install-llm.sh`. For device errors check `/opt/rocm/bin/rocm_agent_enumerator`, `/dev/kfd` and `/dev/dri/renderD*`. Expect `gfx1201` and read/write access.
+
+## Verified client stack
+
+Last verified on Arch/CachyOS (RX 9070, `llama.cpp v1.2.0` / `b13368`): **Zed `1.34.0`**, **Pi CLI `1.12.0`** and **`pi-acp 0.0.36`** passed all 7 automated compatibility checks (approvals, modes, resume, settings and adapter ownership). Live Zed GUI usage is separate from the mock checks.

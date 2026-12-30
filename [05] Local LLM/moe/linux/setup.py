@@ -1,5 +1,5 @@
 """Install a self-contained, user-owned RX 9070 runtime."""
-import argparse, fcntl, json, os, re, shlex, shutil, subprocess, sys, tempfile
+import argparse, fcntl, hashlib, json, os, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 here=Path(__file__).resolve().parent
@@ -13,30 +13,50 @@ hf='https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b
 shards=[
  ('Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf',20516282464,'9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832'),
  ('Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf',11520258240,'419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4')]
-pinned=('b13414','ce8635e3eeda898d63529232e5c8da116b92b875',2776701,'59c9f965b4f0939c4a6be29c0868e1d793b87b7e64d04b2f8eb5f00e312c665b')
-curl=['curl','-fsSL','--proto','=https','--retry','4']
+# Pinned fallback for --offline builds (stable release v1.2.0 -> b13368).
+pinned=('b13368','7b923e60af99239b876f33c192b736623ab573cf',2773807,'9b8560c2acd252181c10924d99081cd85c529106b3fd5c9ee27090ab4544fd1a')
+curl=['curl','-fsSL','--proto','=https','--retry','4','--retry-all-errors']
 
 def run(*cmd,**kwargs):
     print('+',shlex.join(map(str,cmd)),flush=True)
     subprocess.run(cmd,check=True,**kwargs)
 
-def release(latest):
-    if not latest:return pinned
-    url='https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30'
-    releases=json.loads(subprocess.check_output([*curl,url]))
-    candidates=[]
-    for data in releases:
-        tag=data['tag_name']
-        # Upstream publishes numbered builds as prereleases.
-        if data.get('draft') or not re.fullmatch(r'b[0-9]+',tag):
-            continue
-        for asset in data['assets']:
-            digest=asset.get('digest') or ''
-            if asset['name']==f'llama-{tag}-ui.tar.gz' and re.fullmatch('sha256:[a-f0-9]{64}',digest):
-                candidates.append((tag,None,asset['size'],digest[7:]))
-    if not candidates:
-        raise ValueError('No compatible build with a UI digest in the last 30 releases. Retry without --latest.')
-    return max(candidates,key=lambda version:int(version[0][1:]))
+def api_json(url):
+    return json.loads(subprocess.check_output([*curl,'--compressed',url]))
+
+def resolve_stable():
+    """Return the latest non-prerelease, non-draft GitHub release mapped to its b-tag UI asset."""
+    stable=api_json('https://api.github.com/repos/ggml-org/llama.cpp/releases/latest')
+    if stable.get('draft') or stable.get('prerelease'):
+        raise ValueError('GitHub latest release is not a stable release.')
+    stable_tag=stable['tag_name']
+    if not re.fullmatch(r'v?[0-9]+\.[0-9]+\.[0-9]+',stable_tag):
+        raise ValueError(f'Unexpected stable release tag: {stable_tag}')
+    marker=next((a for a in stable.get('assets',[]) if a['name']=='nightly-tag.txt'),None)
+    if not marker:
+        raise ValueError(f'Stable release {stable_tag} is missing nightly-tag.txt.')
+    raw=subprocess.check_output([*curl,marker['browser_download_url']])
+    digest=marker.get('digest') or ''
+    if re.fullmatch('sha256:[a-f0-9]{64}',digest) and hashlib.sha256(raw).hexdigest()!=digest[7:]:
+        raise ValueError(f'SHA-256 mismatch for {stable_tag} nightly-tag.txt.')
+    tag=raw.decode().strip()
+    if not re.fullmatch(r'b[0-9]+',tag):
+        raise ValueError(f'Unexpected build tag in {stable_tag} nightly-tag.txt: {tag}')
+    build_rel=api_json(f'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/{tag}')
+    if build_rel.get('draft'):
+        raise ValueError(f'Mapped build release {tag} is a draft.')
+    commit=build_rel.get('target_commitish') if re.fullmatch(r'[a-f0-9]{40}',build_rel.get('target_commitish') or '') else None
+    stable_commit=stable.get('target_commitish') if re.fullmatch(r'[a-f0-9]{40}',stable.get('target_commitish') or '') else None
+    if stable_commit and commit and commit!=stable_commit:
+        raise ValueError(f'Commit mismatch between {stable_tag} ({stable_commit}) and {tag} ({commit}).')
+    for asset in build_rel.get('assets',[]):
+        adigest=asset.get('digest') or ''
+        if asset['name']==f'llama-{tag}-ui.tar.gz' and re.fullmatch('sha256:[a-f0-9]{64}',adigest):
+            return (tag,commit or stable_commit,asset['size'],adigest[7:])
+    raise ValueError(f'No verified UI archive with SHA-256 digest for {stable_tag} ({tag}).')
+
+def release(offline):
+    return pinned if offline else resolve_stable()
 
 def verify(file,size,digest):
     print('Checking',file,flush=True)
@@ -168,13 +188,11 @@ def main():
     mode.add_argument('--check',action='store_true')
     mode.add_argument('--rollback',action='store_true')
     mode.add_argument('--update',action='store_true')
-    parser.add_argument('--latest',action='store_true')
     parser.add_argument('--offline',action='store_true')
     parser.add_argument('--dry-run',action='store_true')
     a=parser.parse_args()
-    if a.latest and a.offline:parser.error('--latest requires network access')
     missing=[s for s in shards if not shard(model,s[0]).is_file()]
-    print('RX 9070 · HIP gfx1201 ·',root,'·', 'latest release' if a.latest else pinned[0])
+    print('RX 9070 · HIP gfx1201 ·',root,'·', pinned[0]+' (offline)' if a.offline else 'latest stable release')
     if missing:
         print('Missing weights: %.2f GB'%(sum(s[1] for s in missing)/1e9))
     else:
@@ -208,8 +226,8 @@ def main():
     if 'gfx1201' not in subprocess.check_output(['/opt/rocm/bin/rocm_agent_enumerator'],text=True).split():
         raise ValueError('Expected gfx1201')
     run(sys.executable,'-B',here/'memory_guard.py','--check')
-    version=release(a.latest)
-    if a.latest:print('Selected llama.cpp',version[0],flush=True)
+    version=release(a.offline)
+    print('Selected stable llama.cpp build',version[0],flush=True)
     if missing and not (a.source or a.download or a.offline):
         choice=input('1. Download verified weights from Hugging Face\n2. Copy existing weights\nChoice [1]: ').strip()
         if choice=='2':

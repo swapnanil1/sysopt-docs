@@ -6,8 +6,9 @@ mkdir -p tmp cache logs
 export ROCM_PATH=/opt/rocm
 export HIP_PATH="$ROCM_PATH"
 export HIPCXX="$ROCM_PATH/lib/llvm/bin/clang++"
-tag=$(git -C src describe --tags --exact-match)
-[[ "$tag" == "${2:-b13414}" ]] || { echo "Unexpected llama.cpp release, got $tag" >&2; exit 1; }
+tag=${2:-b13368}
+got=$(git -C src describe --tags --exact-match)
+[[ "$got" == "$tag" ]] || { echo "Unexpected llama.cpp release, got $got" >&2; exit 1; }
 # Serve the verified release archive with --path. Skip CMake's separate UI download.
 cmake -S src -B build-gfx1201 -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_BUILD_RPATH_USE_ORIGIN=ON -DCMAKE_HIP_ARCHITECTURES=gfx1201 \

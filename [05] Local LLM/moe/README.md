@@ -6,7 +6,7 @@ About three billion parameters activate per token. All expert weights and the se
 
 | System | Default configuration |
 |---|---|
-| [Linux with ROCm](linux/README.md) | IQ4_XS, b13414, 64K with MTP |
+| [Linux with ROCm](linux/README.md) | IQ4_XS, stable (`v1.2.0` / `b13368`), 64K with MTP |
 | [Windows with ROCm](windows/README.md) | IQ3_XXS, b12973, 4K at first launch |
 
 ## Linux IQ4_XS

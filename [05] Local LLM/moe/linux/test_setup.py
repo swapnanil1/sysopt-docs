@@ -36,6 +36,32 @@ class Install(unittest.TestCase):
         with self.assertRaises(ValueError):app.fetch(file,5,digest,source=legacy)
         self.assertEqual(file.read_bytes(),b'other')
 
+    def test_release_stable_only(self):
+        commit='7b923e60af99239b876f33c192b736623ab573cf'
+        ui_digest='9b8560c2acd252181c10924d99081cd85c529106b3fd5c9ee27090ab4544fd1a'
+        marker=b'b13368\n'
+        marker_digest='sha256:'+hashlib.sha256(marker).hexdigest()
+        stable=dict(tag_name='v1.2.0',draft=False,prerelease=False,target_commitish=commit,
+                    assets=[dict(name='nightly-tag.txt',browser_download_url='https://example/nightly-tag.txt',digest=marker_digest)])
+        mapped=dict(tag_name='b13368',draft=False,prerelease=True,target_commitish=commit,
+                    assets=[dict(name='llama-b13368-ui.tar.gz',size=2773807,digest='sha256:'+ui_digest)])
+        with patch.object(app,'api_json',side_effect=[stable,mapped]), \
+             patch.object(app.subprocess,'check_output',return_value=marker):
+            self.assertEqual(app.release(False),('b13368',commit,2773807,ui_digest))
+        self.assertEqual(app.release(True),app.pinned)
+        with patch.object(app,'api_json',return_value=dict(stable,prerelease=True)):
+            with self.assertRaises(ValueError):app.resolve_stable()
+        with patch.object(app,'api_json',return_value=dict(stable,draft=True)):
+            with self.assertRaises(ValueError):app.resolve_stable()
+        with patch.object(app,'api_json',return_value=dict(stable,assets=[])):
+            with self.assertRaises(ValueError):app.resolve_stable()
+        with patch.object(app,'api_json',side_effect=[stable,dict(mapped,target_commitish='0'*40)]), \
+             patch.object(app.subprocess,'check_output',return_value=marker):
+            with self.assertRaises(ValueError):app.resolve_stable()
+        with patch.object(app,'api_json',side_effect=[stable,dict(mapped,assets=[])]), \
+             patch.object(app.subprocess,'check_output',return_value=marker):
+            with self.assertRaises(ValueError):app.resolve_stable()
+
     def test_install(self):
         for tag in ('first','next'):
             folder=self.var/'tmp'/tag
