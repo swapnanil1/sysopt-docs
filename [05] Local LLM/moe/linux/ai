@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Manage only the guarded server started by this installation."""
-import fcntl, hashlib, json, os, select, signal, socket, subprocess, sys, time
+import fcntl, hashlib, json, os, re, select, shutil, signal, socket, subprocess, sys, time
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
@@ -75,6 +75,16 @@ def command():
           '--no-cache-idle-slots','--ctx-checkpoints',str(4 if profile=='original' else cfg['checkpoints'])]
     return args
 
+def pinned(args):
+    cfg=json.loads((root/'config/server.json').read_text())
+    affinity=env.get('CPU_AFFINITY',cfg.get('cpu_affinity'))
+    if not affinity:return args
+    affinity=str(affinity).strip()
+    if not re.fullmatch(r'[0-9,-]+',affinity):raise ValueError('Invalid CPU_AFFINITY / cpu_affinity')
+    tool=shutil.which('taskset')
+    if not tool:raise ValueError('taskset not found; install util-linux or unset cpu_affinity')
+    return [tool,'-c',affinity,*args]
+
 def owner():
     if not state.exists():return None
     saved=json.loads(state.read_text())
@@ -100,7 +110,7 @@ def main():
         if '--lora' in args and any(a.split('=')[0] in ('--lora','--lora-scaled') for a in sys.argv[2:]):
             raise ValueError('Set QWEN_LORA=0 before passing an explicit adapter.')
         args+=sys.argv[2:]
-        args=[sys.executable,'-B',str(guard),*args]
+        args=[sys.executable,'-B',str(guard),*pinned(args)]
         os.execv(args[0],args)
     if len(sys.argv)>2 or op not in ('start','stop','restart','status','check'):raise ValueError('See ai --help')
     setup=(var/'setup.lock').open('a')
@@ -136,7 +146,7 @@ def main():
              f" · MTP {value('--spec-draft-n-max') if '--spec-draft-n-max' in args else 'off'}"
              f" · KV {value('-ctk')} · LoRA {'on' if '--lora' in args else 'off'}")
     with log.open('ab') as stream:
-        child=subprocess.Popen([sys.executable,'-B',guard,*args],cwd=engine,start_new_session=True,
+        child=subprocess.Popen([sys.executable,'-B',guard,*pinned(args)],cwd=engine,start_new_session=True,
                                stdin=subprocess.DEVNULL,stdout=stream,stderr=stream)
     try:
         start=Path(f'/proc/{child.pid}/stat').read_text().split()[21]

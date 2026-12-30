@@ -82,14 +82,19 @@ class Install(unittest.TestCase):
         def args(**kwargs):
             return json.loads(subprocess.check_output([ai,'run'],env=dict(PATH=os.environ['PATH'],HOME=str(self.home),**kwargs)))
         actual=args()
-        for flag,value in [('-c','65536'),('--n-cpu-moe','18'),('--spec-draft-n-max','3'),('-ctk','f16'),('--ctx-checkpoints','2')]:
-            self.assertEqual(actual[actual.index(flag)+1],value)
-        self.assertNotIn('--lora',actual)
+        self.assertEqual(Path(actual[0]).name,'taskset')
+        self.assertEqual(actual[1:3],['-c','0-5'])
+        llama=actual[3:]
+        for flag,value in [('-c','81920'),('--n-cpu-moe','18'),('--spec-draft-n-max','3'),('--spec-draft-n-ubatch','512'),('-ctk','q8_0'),('-ctv','q8_0'),('-ctkd','q8_0'),('-ctvd','q8_0'),('--ctx-checkpoints','2')]:
+            self.assertEqual(llama[llama.index(flag)+1],value)
+        self.assertNotIn('--lora',llama)
         self.assertNotIn('--spec-type',args(MTP='0'))
         self.assertIn('1536',args(QWEN_PROFILE='balanced'))
-        longer=args(CONTEXT='81920',DRAFT_UBATCH='512',DRAFT_KV='q8_0')
-        for flag,value in [('-c','81920'),('--n-cpu-moe','18'),('--spec-draft-n-max','3'),('--spec-draft-n-ubatch','512'),('-ctkd','q8_0'),('-ctvd','q8_0')]:
-            self.assertEqual(longer[longer.index(flag)+1],value)
+        unpinned=args(CPU_AFFINITY='')
+        self.assertNotEqual(Path(unpinned[0]).name,'taskset')
+        shorter=args(CONTEXT='65536',KV='f16')[3:]
+        for flag,value in [('-c','65536'),('--n-cpu-moe','18'),('--spec-draft-n-max','3'),('-ctk','f16'),('-ctv','f16')]:
+            self.assertEqual(shorter[shorter.index(flag)+1],value)
         adapter=self.model/'adapters/test.gguf'
         adapter.parent.mkdir()
         adapter.write_bytes(b'test')
