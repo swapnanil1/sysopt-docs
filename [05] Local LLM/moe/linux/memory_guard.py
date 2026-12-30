@@ -22,14 +22,16 @@ def find_gpu():
 
 
 GPU = find_gpu()
-MAX_SERVER_MIB = 15100
-WARN_FREE_GPU_MIB = 640
-LOW_FREE_GPU_MIB = 512
+MAX_SERVER_MIB = 15250
+WARN_FREE_GPU_MIB = 576
+LOW_FREE_GPU_MIB = 448
 LOW_GPU_SECONDS = 4.0
-MIN_FREE_GPU_MIB = 384
-LOW_RAM_MIB = 1280
+MIN_FREE_GPU_MIB = 320
+LOW_RAM_MIB = 1152
 LOW_RAM_SECONDS = 2.0
-MIN_AVAILABLE_RAM_MIB = 1024
+MIN_AVAILABLE_RAM_MIB = 896
+IDLE_POLL_SECONDS = 0.5
+BUSY_POLL_SECONDS = 0.1
 
 
 def gpu(counter):
@@ -58,7 +60,8 @@ def sample(server, stop, record):
     total = gpu("vram_total")
     low_gpu_since = low_ram_since = None
     warned = False
-    while not stop.wait(0.1) and server.poll() is None:
+    interval = BUSY_POLL_SECONDS
+    while not stop.wait(interval) and server.poll() is None:
         used, gtt = gpu("vram_used"), gpu("gtt_used")
         resident = server_memory(server.pid)
         record["peak_server_mib"] = max(record.get("peak_server_mib", 0), resident)
@@ -104,6 +107,7 @@ def sample(server, stop, record):
             warned = True
         elif free_gpu >= WARN_FREE_GPU_MIB:
             warned = False
+        interval = IDLE_POLL_SECONDS if free_gpu >= WARN_FREE_GPU_MIB and ram >= LOW_RAM_MIB else BUSY_POLL_SECONDS
 
 
 def main():

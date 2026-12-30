@@ -32,7 +32,7 @@ Open [Llama Chat](http://127.0.0.1:18081) or use `http://127.0.0.1:18081/v1` wit
 
 The default uses 81,920 tokens, `q8_0` target and draft KV caches, `draft_ubatch: 512`, MTP depth 3, 18 CPU / 22 GPU expert layers, 2,048 batch and microbatch, six CPU threads pinned to cores `0-5` (`cpu_affinity: "0-5"`, set to `null` or `CPU_AFFINITY=` on other CPU layouts) and two checkpoints. Edit `~/llms/config/server.json` and restart for persistent changes. An optional client can supply a verified adapter through `config/harness.json` when `adapter` is `"auto"`. Set it to `null` for the base weights.
 
-For extra VRAM headroom try `QWEN_PROFILE=wide ai restart` (19 CPU / 21 GPU) or `QWEN_PROFILE=balanced ai restart` (also reduces MTP depth and microbatch). Other temporary overrides include `CONTEXT=49152`, `MTP=0` and `BATCH=1024`. Overrides apply to that launch only. The [memory guard](memory_guard.py) warns below 640 MiB free VRAM and stops inference under sustained pressure or at critical thresholds.
+For extra VRAM headroom try `QWEN_PROFILE=wide ai restart` (19 CPU / 21 GPU) or `QWEN_PROFILE=balanced ai restart` (also reduces MTP depth and microbatch). Other temporary overrides include `CONTEXT=49152`, `MTP=0` and `BATCH=1024`. Overrides apply to that launch only. The [memory guard](memory_guard.py) warns below 576 MiB free VRAM and stops inference under sustained pressure or at critical thresholds.
 
 ## Files and maintenance
 
